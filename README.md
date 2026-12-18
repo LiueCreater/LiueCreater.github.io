@@ -115,6 +115,7 @@
 - 每张图书卡片提供「文件链接」（GitHub 文件页面）与「下载链接」（JSON 里的 `rawlink` 原文件直链）。
 - 书籍新增、修改、移动或删除由 PersonalFiction 的 GitHub Actions 自动更新其 `BooksList/` 月度 JSON；本站的 `.github/workflows/sync-bookslist.yml` 每 5 分钟以及被手动 / `repository_dispatch` 触发时，从 PersonalFiction 拉取 `BooksList/List*.json` 与 `bookdirs.json` 到 `bookslist/`，校验 JSON 后提交并推送到本站 `main`，GitHub Pages 自动更新。
 - 也可以在 Actions 页面手动运行 `Sync BooksList` 工作流立即同步；本站 `bookslist/` 有变动时也会自动触发校验同步。
+- 如需在 PersonalFiction 的 BooksList 更新后立即同步，可在 PersonalFiction 仓库添加名为 `WEBSITE_SYNC_TOKEN` 的 Secret（对本站有写权限的 PAT）；其 `BooksList Sync` 工作流会在索引变化后通过 `repository_dispatch` 立即触发本站 `Sync BooksList`。未配置该 Secret 时，由本站每 5 分钟定时同步兜底。
 - 仓库、分支、书籍目录、站点同步目录和起始月份在 `assets/js/data.js` 的 `books` 配置中修改；默认从 `2026-12` 开始逐月探测到当前北京时间月份。若以后需要展示更早的月份或改用其他仓库，修改这里的配置即可。
 
 ```js
