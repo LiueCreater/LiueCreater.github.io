@@ -11,7 +11,7 @@
   var repo = cfg.repo || 'PersonalFiction';
   var branch = cfg.branch || 'main';
   var booksDir = cfg.booksDir || 'BooksList';
-  var startMonth = cfg.startMonth || '2026-12';
+  var startMonth = (window.SITE_AUTO && window.SITE_AUTO.books && window.SITE_AUTO.books.earliestMonth) || cfg.startMonth || '2026-12';
   var siteOwner = (DATA.site && DATA.site.owner) || owner;
   var siteRepo = (DATA.site && DATA.site.repo) || 'LiueCreater.github.io';
   var siteBranch = (DATA.site && DATA.site.branch) || 'main';
@@ -86,9 +86,16 @@
     return now.getUTCFullYear() + '-' + String(now.getUTCMonth() + 1).padStart(2, '0');
   }
 
+  function endMonthKey() {
+    var current = currentBeijingMonth();
+    var autoLatest = window.SITE_AUTO && window.SITE_AUTO.books && window.SITE_AUTO.books.latestMonth;
+    if (autoLatest && /^\d{4}-\d{2}$/.test(autoLatest) && autoLatest > current) return autoLatest;
+    return current;
+  }
+
   function listMonthKeys() {
     var start = parseMonth(startMonth);
-    var endMonth = currentBeijingMonth();
+    var endMonth = endMonthKey();
     var end = parseMonth(endMonth);
     if (!start.year || !start.month) return [];
     var keys = [];

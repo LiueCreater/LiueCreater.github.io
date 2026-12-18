@@ -401,7 +401,14 @@
   z-index: 120;
   display: grid;
   place-items: center;
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
   padding: 20px;
+}
+
+.plugin-modal[hidden] {
+  display: none;
 }
 
 .plugin-modal-backdrop {
@@ -417,7 +424,12 @@
   z-index: 1;
   width: min(760px, 100%);
   max-height: min(88vh, 880px);
-  overflow: auto;
+  max-height: min(88dvh, 880px);
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
   padding: 26px 26px 24px;
   border: 1px solid var(--line);
   border-radius: 22px;
@@ -616,6 +628,42 @@ body.modal-open {
   margin-top: 22px;
   padding-top: 18px;
   border-top: 1px solid var(--line);
+}
+
+.modal-comments {
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
+}
+
+.modal-comment-note {
+  margin: -2px 0 12px;
+  color: var(--muted);
+  font-size: 12.5px;
+  line-height: 1.7;
+}
+
+.plugin-comments {
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--bg);
+}
+
+.plugin-comments .comments-body {
+  min-height: 80px;
+}
+
+.plugin-comments .comments-status {
+  padding: 22px 12px;
+}
+
+.plugin-comments .giscus {
+  min-height: 100px;
+}
+
+.plugin-comments .giscus-frame {
+  width: 100%;
+  border: none;
 }
 
 /* 响应式 */

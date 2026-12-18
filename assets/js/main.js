@@ -3,6 +3,43 @@
   'use strict';
 
   var DATA = window.SITE_DATA || { site: {}, categories: [], repos: [] };
+
+  /* 将 data.js 中的 {{auto.key}} 占位符替换为 site-auto.js 的自动同步数据 */
+  var AUTO = window.SITE_AUTO || {};
+  function autoValue(key) {
+    return String(key || '').split('.').reduce(function (value, part) {
+      if (value == null) return undefined;
+      return value[part];
+    }, AUTO);
+  }
+
+  function resolveAutoString(value) {
+    return String(value).replace(/\{\{\s*([a-zA-Z0-9_.]+)\s*\}\}/g, function (match, key) {
+      var resolved = autoValue(key);
+      if (resolved === undefined || resolved === null || resolved === '') return match;
+      return String(resolved);
+    });
+  }
+
+  function resolveAutoDeep(value) {
+    if (typeof value === 'string') return resolveAutoString(value);
+    if (Array.isArray(value)) {
+      for (var i = 0; i < value.length; i++) value[i] = resolveAutoDeep(value[i]);
+      return value;
+    }
+    if (value && typeof value === 'object') {
+      Object.keys(value).forEach(function (key) {
+        value[key] = resolveAutoDeep(value[key]);
+      });
+    }
+    return value;
+  }
+
+  if (window.SITE_AUTO) {
+    resolveAutoDeep(DATA.categories || []);
+    resolveAutoDeep(DATA.repos || []);
+  }
+
   var categories = DATA.categories || [];
   var repos = DATA.repos || [];
   var categoryMap = {};

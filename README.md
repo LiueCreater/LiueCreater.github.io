@@ -22,7 +22,8 @@
 │   │   └── sync-plugins.yml    # 同步 AnTools-Plugins 插件索引与 AnTools-Harness 最新发行版到 plugins/
 │   └── scripts/
 │       ├── sync_webboard.py    # 调用 giscus API 生成 webboard.json / giscus.json
-│       └── sync_plugins.py     # 拉取插件 index.json / plugin.json 与发行版数据写入 plugins/
+│       ├── sync_plugins.py     # 拉取插件 index.json / plugin.json 与发行版数据写入 plugins/
+│       └── sync_meta.py        # 根据 plugins/ 与 bookslist/ 自动生成 site-auto.js
 ├── bookslist/              # 由 workflow 从 PersonalFiction/BooksList 同步的月度索引
 │   ├── List202612.json     # 月度图书列表（List<yyyyMM>.json）
 │   └── bookdirs.json       # 书籍目录配置
@@ -47,7 +48,8 @@
 │   │   ├── giscus.json     # giscus 仓库 ID、分类 ID 与安装状态（workflow 自动生成）
 │   │   └── webboard.json   # 最近留言与总数（workflow 自动生成）
 │   ├── js/
-│   │   ├── data.js         # 站点配置：分类、仓库、小游戏与书架配置
+│   │   ├── data.js         # 站点配置：分类、仓库、小游戏与书架配置（支持 {{auto.key}} 占位符）
+│   │   ├── site-auto.js    # 自动生成：插件 / 发行版 / 书架的数量、更新日期与名称
 │   │   ├── theme.js        # 深色 / 浅色主题切换与持久化
 │   │   ├── main.js         # 公共逻辑：渲染、筛选、搜索、入场动画、页面过渡
 │   │   ├── repo.js         # 仓库详情页渲染
@@ -136,7 +138,7 @@
 - 书籍新增、修改、移动或删除由 PersonalFiction 的 GitHub Actions 自动更新其 `BooksList/` 月度 JSON；本站的 `.github/workflows/sync-bookslist.yml` 每 5 分钟以及被手动 / `repository_dispatch` 触发时，从 PersonalFiction 拉取 `BooksList/List*.json` 与 `bookdirs.json` 到 `bookslist/`，校验 JSON 后提交并推送到本站 `main`，GitHub Pages 自动更新。
 - 也可以在 Actions 页面手动运行 `Sync BooksList` 工作流立即同步；本站 `bookslist/` 有变动时也会自动触发校验同步。
 - 如需在 PersonalFiction 的 BooksList 更新后立即同步，可在 PersonalFiction 仓库添加名为 `WEBSITE_SYNC_TOKEN` 的 Secret（对本站有写权限的 PAT）；其 `BooksList Sync` 工作流会在索引变化后通过 `repository_dispatch` 立即触发本站 `Sync BooksList`。未配置该 Secret 时，由本站每 5 分钟定时同步兜底。
-- 仓库、分支、书籍目录、站点同步目录和起始月份在 `assets/js/data.js` 的 `books` 配置中修改；默认从 `2026-12` 开始逐月探测到当前北京时间月份。若以后需要展示更早的月份或改用其他仓库，修改这里的配置即可。
+- 仓库、分支、书籍目录、站点同步目录和起始月份在 `assets/js/data.js` 的 `books` 配置中修改；起始月份默认取 `site-auto.js` 中自动计算的最早月份（缺省 `2026-12`），逐月探测到当前北京时间月份。新增月份或下载图书无需改站点代码，同步工作流会自动发现并展示。
 
 ```js
 books: {
@@ -153,7 +155,7 @@ books: {
 
 本站不直接读 AnTools-Plugins，而是由 `.github/workflows/sync-plugins.yml` 把它的索引同步进来，避免跨域与跨仓库写权限：
 
-- 每 10 分钟（也可在 Actions 手动运行 `Sync Plugins`，或由 AnTools-Plugins 通过 `repository_dispatch` 触发）从 `LiueCreater/AnTools-Plugins` 的 `main` 拉取：
+- 每 10 分钟（也可在 Actions 手动运行 `Sync Plugins & Releases`，或由 AnTools-Plugins 通过 `repository_dispatch` 触发）从 `LiueCreater/AnTools-Plugins` 的 `main` 拉取：
   - `index.json` → 写入本站 `plugins/index.json`；
   - 每个 `<包名>/plugin.json` → 写入本站 `plugins/<包名>/plugin.json`。
 - 源仓库已删除的插件，本站同步时一并移除；
@@ -194,9 +196,15 @@ books: {
 `antools.html`（顶部导航「AnTools Harness」）包含两部分：
 
 - **最新三个发行版**：读取本站 `plugins/releases.json`，展示版本号、versionCode、发布时间、摘要，以及 APK、源码与发行说明入口。该文件由 `sync_plugins.py` 在每次同步时读取 `AnTools-Harness` 的 `versions.json`、`versions.tsv` 与 `releases.atom` 生成，按 `order` 取最新三个版本。
-- **插件中心**：读取本站 `plugins/index.json` 与各 `<包名>/plugin.json`，支持按名称 / 包名 / 作者 / 权限搜索、按类型筛选、按更新时间 / 名称 / 版本数量 / 体积排序；卡片提供下载最新版按钮，详情弹窗展示完整介绍、权限声明、基本信息与全部历史版本下载。
+- **插件中心**：读取本站 `plugins/index.json` 与各 `<包名>/plugin.json`，支持按名称 / 包名 / 作者 / 权限搜索、按类型筛选、按更新时间 / 名称 / 版本数量 / 体积排序；卡片提供下载最新版按钮，详情弹窗展示完整介绍、权限声明、基本信息、全部历史版本下载，以及该插件独立的 giscus 评论区。
 
 首页统计与仓库列表也已收录 `AnTools-Harness`、`AnTools-Plugins`（Android 工具分类）与 `PersonalFiction`（学习资料分类）。
+
+### 自动展示数据（site-auto.js）
+
+`.github/scripts/sync_meta.py` 会读取本站已同步的 `plugins/` 与 `bookslist/`，生成 `assets/js/site-auto.js`（`window.SITE_AUTO`），`sync-plugins.yml` 与 `sync-bookslist.yml` 在同步后都会自动运行它并提交变化。`assets/js/data.js` 中相关仓库简介、亮点与 `updatedAt` 使用 `{{plugins.count}}`、`{{plugins.versions}}`、`{{plugins.names}}`、`{{releases.latest}}`、`{{books.total}}`、`{{books.directoryNames}}` 等占位符，由 `main.js` 在渲染前替换。
+
+因此更新 AnTools Harness 发行版、新增 / 更新 / 删除插件、或者 PersonalFiction 增删图书与新增月份后，仓库卡片、详情页、首页统计与书架都会随同步工作流自动更新，不需要再手动改站点代码；只有新增一个全新仓库时，才需要在 `data.js` 的 `repos` 中登记一次。
 
 ## 留言板与评论（giscus）
 
@@ -204,6 +212,7 @@ books: {
 
 - 留言板：`LiueCreater.github.io/messages`（首页 WebBoard 与 `webboard.html` 共用这一条 Discussion）
 - 内容页评论：`LiueCreater.github.io/comments/<page-key>`，例如 `LiueCreater.github.io/comments/books`、`LiueCreater.github.io/comments/repo/AnTools-Harness`
+- 插件独立评论：`LiueCreater.github.io/comments/antools/<包名>`，在 AnTools Harness 插件详情弹窗内展示；打开弹窗时会自动挂载该插件的独立评论区，关闭后释放，不影响页面评论区。
 - 以后接入其他站点时，按 `<source>/messages` 与 `<source>/comments/<page-key>` 继续扩展，具体约定见 Discussions 仓库的 `README.md` 与对应目录说明。
 
 工作方式：
@@ -222,7 +231,7 @@ books: {
 ## 扩展页面
 
 - 新增独立页面时，复制任一 HTML 的 `<head>`、页头与页脚，设置 `<body data-page="你的页面名">`，并按需引入 `data.js` / `theme.js` / `main.js`。
-- 公共工具挂在 `window.SiteUI` 上：`icons`、`escapeHtml`、`repoHref`、`categoryHref`、`observeReveal` 等，可直接复用。
+- 公共工具挂在 `window.SiteUI` 上：`icons`、`escapeHtml`、`repoHref`、`categoryHref`、`observeReveal` 等，可直接复用；新增页面时同样要引入 `assets/js/site-auto.js`（放在 `data.js` 之后、`main.js` 之前）。
 - 需要新页面逻辑时，在 `assets/js/` 下新建脚本并在页面中引入即可。
 
 ## 主题与样式

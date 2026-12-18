@@ -110,6 +110,29 @@
       });
   }
 
+  var parkedGiscus = [];
+
+  function parkOtherGiscus(keepBody) {
+    var nodes = document.querySelectorAll('.giscus');
+    for (var i = 0; i < nodes.length; i++) {
+      var node = nodes[i];
+      if (keepBody && keepBody.contains(node)) continue;
+      if (parkedGiscus.indexOf(node) === -1) parkedGiscus.push(node);
+      node.classList.remove('giscus');
+      node.classList.add('giscus-parked');
+    }
+  }
+
+  function restoreParkedGiscus() {
+    for (var i = 0; i < parkedGiscus.length; i++) {
+      var node = parkedGiscus[i];
+      if (!node) continue;
+      node.classList.remove('giscus-parked');
+      node.classList.add('giscus');
+    }
+    parkedGiscus = [];
+  }
+
   function loadGiscus(body, source, config) {
     var category = pickCategory(config.categories, source.preferredCategory);
     var repoId = config.repositoryId || CFG.repoId;
@@ -121,6 +144,9 @@
       );
       return;
     }
+
+    var compact = !!(body.closest && body.closest('[data-comment-compact]'));
+    if (compact) parkOtherGiscus(body);
 
     var giscus = document.createElement('div');
     giscus.className = 'giscus';
@@ -160,14 +186,17 @@
   }
 
   function syncGiscusTheme() {
-    var iframe = document.querySelector('iframe.giscus-frame');
-    if (!iframe || !iframe.contentWindow) return;
-    try {
-      iframe.contentWindow.postMessage(
-        { giscus: { setConfig: { theme: themeName() } } },
-        'https://giscus.app'
-      );
-    } catch (e) {}
+    var iframes = document.querySelectorAll('iframe.giscus-frame');
+    for (var i = 0; i < iframes.length; i++) {
+      var iframe = iframes[i];
+      if (!iframe || !iframe.contentWindow) continue;
+      try {
+        iframe.contentWindow.postMessage(
+          { giscus: { setConfig: { theme: themeName() } } },
+          'https://giscus.app'
+        );
+      } catch (e) {}
+    }
   }
 
   function mount(el) {
@@ -178,21 +207,31 @@
     var link = '<a class="text-link" href="' + esc(CFG.discussionsUrl) + '" target="_blank" rel="noopener">' +
       (source.term === CFG.messagesTerm ? '留言板归档' : '全部讨论') + ' ↗</a>';
 
-    el.innerHTML =
-      '<div class="comments-head">' +
-        '<div>' +
-          '<p class="section-kicker">' + esc(source.kicker) + '</p>' +
-          '<h2 class="section-title">' + esc(source.title) + '</h2>' +
-          '<p class="section-desc">' + esc(source.description) + '</p>' +
+    var compact = el.hasAttribute('data-comment-compact');
+    el.classList.toggle('is-compact', compact);
+    if (compact) {
+      el.innerHTML =
+        '<div class="comments-body">' +
+          statusHTML('正在加载评论区…', '首次打开可能需要几秒钟。', '') +
+        '</div>';
+    } else {
+      el.innerHTML =
+        '<div class="comments-head">' +
+          '<div>' +
+            '<p class="section-kicker">' + esc(source.kicker) + '</p>' +
+            '<h2 class="section-title">' + esc(source.title) + '</h2>' +
+            '<p class="section-desc">' + esc(source.description) + '</p>' +
+          '</div>' +
+          link +
         '</div>' +
-        link +
-      '</div>' +
-      '<div class="comments-body">' +
-        statusHTML('正在加载评论区…', '首次打开可能需要几秒钟。', '') +
-      '</div>';
+        '<div class="comments-body">' +
+          statusHTML('正在加载评论区…', '首次打开可能需要几秒钟。', '') +
+        '</div>';
+    }
 
     var body = el.querySelector('.comments-body');
     loadConfig().then(function (config) {
+      if (!document.body || !document.body.contains(el)) return;
       loadGiscus(body, source, config || { ready: false });
     });
   }
@@ -218,6 +257,7 @@
       for (var i = 0; i < els.length; i++) mount(els[i]);
     },
     syncTheme: syncGiscusTheme,
+    restoreParked: restoreParkedGiscus,
   };
 
   if (document.readyState === 'loading') {

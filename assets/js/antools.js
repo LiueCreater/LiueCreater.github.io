@@ -587,6 +587,7 @@
 
   var modal = null;
   var modalPreviousFocus = null;
+  var modalScrollY = 0;
 
   function versionRowsHTML(plugin) {
     var versions = plugin.versions && plugin.versions.length ? plugin.versions : [];
@@ -660,27 +661,52 @@
           '<a class="btn btn-ghost btn-sm" href="' + esc(pluginDirUrl(plugin)) + '" target="_blank" rel="noopener">GitHub 插件目录' + icons.external + '</a>' +
           '<button class="btn btn-ghost btn-sm" type="button" data-modal-close>关闭</button>' +
         '</div>' +
+        '<div class="modal-section modal-comments">' +
+          '<h4>插件评论</h4>' +
+          '<p class="modal-comment-note">每个插件拥有独立的评论区。登录 GitHub 账号后即可留言、回复或点赞，评论保存在公开的 GitHub Discussions 仓库。</p>' +
+          '<div class="plugin-comments" data-comments data-comment-compact data-comment-key="antools/' + esc(plugin.package) + '"></div>' +
+        '</div>' +
       '</div>'
     );
+  }
+
+  function focusWithoutScroll(el) {
+    if (!el || !el.focus) return;
+    try {
+      el.focus({ preventScroll: true });
+    } catch (e) {
+      el.focus();
+    }
   }
 
   function openPluginModal(pkg) {
     var plugin = pluginState.all.filter(function (item) { return item.package === pkg; })[0];
     if (!plugin || !modal) return;
     modalPreviousFocus = document.activeElement;
+    modalScrollY = window.scrollY || window.pageYOffset || 0;
     modal.innerHTML = modalHTML(plugin);
     modal.hidden = false;
     document.body.classList.add('modal-open');
     var closeBtn = modal.querySelector('.plugin-modal-close');
-    if (closeBtn) closeBtn.focus();
+    focusWithoutScroll(closeBtn);
+    var panel = modal.querySelector('.plugin-modal-panel');
+    if (panel) panel.scrollTop = 0;
+    if (window.SiteComments && window.SiteComments.mountAll) window.SiteComments.mountAll();
   }
 
   function closePluginModal() {
     if (!modal || modal.hidden) return;
     modal.hidden = true;
     modal.innerHTML = '';
+    if (window.SiteComments && window.SiteComments.restoreParked) window.SiteComments.restoreParked();
     document.body.classList.remove('modal-open');
-    if (modalPreviousFocus && modalPreviousFocus.focus) modalPreviousFocus.focus();
+    focusWithoutScroll(modalPreviousFocus);
+    modalPreviousFocus = null;
+    var html = document.documentElement;
+    var previousBehavior = html.style.scrollBehavior;
+    html.style.scrollBehavior = 'auto';
+    window.scrollTo(0, modalScrollY);
+    html.style.scrollBehavior = previousBehavior;
   }
 
   function initModal() {

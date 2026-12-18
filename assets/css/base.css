@@ -145,7 +145,7 @@ body {
   -moz-osx-font-smoothing: grayscale;
   position: relative;
   overflow-x: hidden;
-  animation: pageIn 0.5s var(--ease-out) both;
+  animation: pageIn 0.5s var(--ease-out) backwards;
 }
 
 body.is-leaving {
