@@ -1,4 +1,4 @@
-/* 小说书架：运行时读取 PersonalFiction 仓库 BooksList 下的月度 JSON，渲染首页预览与 books.html 列表 */
+/* 小说书架：运行时读取本站 bookslist/ 下的月度 JSON（由 PersonalFiction 自动同步），渲染首页预览与 books.html 列表 */
 (function () {
   'use strict';
 
@@ -12,11 +12,15 @@
   var branch = cfg.branch || 'main';
   var booksDir = cfg.booksDir || 'BooksList';
   var startMonth = cfg.startMonth || '2026-12';
+  var siteOwner = (DATA.site && DATA.site.owner) || owner;
+  var siteRepo = (DATA.site && DATA.site.repo) || 'LiueCreater.github.io';
+  var siteBranch = (DATA.site && DATA.site.branch) || 'main';
+  var siteBooksDir = cfg.siteDir || 'bookslist';
 
   var rawRoot = 'https://raw.githubusercontent.com/' + owner + '/' + repo + '/refs/heads/' + branch + '/';
-  var booksRawBase = rawRoot + booksDir + '/';
   var blobBase = 'https://github.com/' + owner + '/' + repo + '/blob/' + branch + '/';
-  var repoBooksUrl = 'https://github.com/' + owner + '/' + repo + '/tree/' + branch + '/' + booksDir;
+  var siteBooksBase = new URL(siteBooksDir + '/', document.baseURI).href;
+  var siteBooksUrl = 'https://github.com/' + siteOwner + '/' + siteRepo + '/tree/' + siteBranch + '/' + siteBooksDir;
 
   var esc = UI.escapeHtml;
 
@@ -143,12 +147,12 @@
     if (statBooks) statBooks.textContent = String(total);
   }
 
-  /* ---------- 读取 PersonalFiction 的月度 JSON ---------- */
+  /* ---------- 读取本站 bookslist 的月度 JSON ---------- */
 
   var libraryCache = null;
 
   function fetchMonth(month) {
-    var url = booksRawBase + 'List' + month.replace('-', '') + '.json?v=' + Date.now();
+    var url = siteBooksBase + 'List' + month.replace('-', '') + '.json?v=' + Date.now();
     return fetch(url, { cache: 'no-store' }).then(function (res) {
       if (res.status === 404) return null;
       if (!res.ok) throw new Error('HTTP ' + res.status);
@@ -225,7 +229,7 @@
         '<span>' + esc(message || '请检查网络连接后再试。') + '</span>' +
         '<div class="book-state-actions">' +
           '<button class="btn btn-ghost btn-sm" type="button" data-book-retry>重新加载</button>' +
-          '<a class="btn btn-ghost btn-sm" href="' + esc(repoBooksUrl) + '" target="_blank" rel="noopener">前往仓库 ↗</a>' +
+          '<a class="btn btn-ghost btn-sm" href="' + esc(siteBooksUrl) + '" target="_blank" rel="noopener">前往仓库 ↗</a>' +
         '</div>' +
       '</div>'
     );
@@ -237,7 +241,7 @@
         '<strong>书架暂时为空</strong>' +
         '<span>PersonalFiction 的 BooksList 中还没有可显示的月度索引。</span>' +
         '<div class="book-state-actions">' +
-          '<a class="btn btn-ghost btn-sm" href="' + esc(repoBooksUrl) + '" target="_blank" rel="noopener">前往仓库 ↗</a>' +
+          '<a class="btn btn-ghost btn-sm" href="' + esc(siteBooksUrl) + '" target="_blank" rel="noopener">前往仓库 ↗</a>' +
         '</div>' +
       '</div>'
     );
@@ -253,7 +257,7 @@
       host.innerHTML =
         '<div class="book-state book-state-loading">' +
           '<strong>正在读取个人藏书…</strong>' +
-          '<span>数据来自 PersonalFiction 仓库的 BooksList 月度索引。</span>' +
+          '<span>数据来自本站 bookslist 目录（由 PersonalFiction 自动同步）。</span>' +
         '</div>';
 
       loadLibrary(force).then(function (lib) {
@@ -446,7 +450,7 @@
       if (status) {
         status.hidden = false;
         status.className = 'book-state book-state-loading';
-        status.innerHTML = '<strong>正在读取藏书索引…</strong><span>数据来自 PersonalFiction 仓库的 BooksList 月度 JSON。</span>';
+        status.innerHTML = '<strong>正在读取藏书索引…</strong><span>数据来自本站 bookslist 目录（由 PersonalFiction 自动同步）。</span>';
       }
       host.hidden = true;
       var empty = document.getElementById('bookEmpty');
@@ -493,5 +497,6 @@
     formatBytes: formatBytes,
     blobFileUrl: blobFileUrl,
     rawFileUrl: rawFileUrl,
+    siteBooksBase: siteBooksBase,
   };
 })();

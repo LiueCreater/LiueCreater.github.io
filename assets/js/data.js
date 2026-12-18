@@ -10,17 +10,20 @@ window.SITE_DATA = {
   site: {
     name: "Liue",
     owner: "LiueCreater",
+    repo: "LiueCreater.github.io",
+    branch: "main",
     github: "https://github.com/LiueCreater",
     title: "Liue · 公开仓库",
     description: "按分类整理的公开仓库与项目索引。",
   },
 
-  /* 小说书架：页面运行时从 PersonalFiction 仓库读取 BooksList/List<yyyyMM>.json */
+  /* 小说书架：页面运行时从本站 bookslist/List<yyyyMM>.json 读取，数据由 GitHub Actions 从 PersonalFiction 同步 */
   books: {
     owner: "LiueCreater",
     repo: "PersonalFiction",
     branch: "main",
     booksDir: "BooksList",
+    siteDir: "bookslist",
     startMonth: "2026-12",
   },
 
