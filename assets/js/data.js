@@ -27,6 +27,15 @@ window.SITE_DATA = {
     startMonth: "2026-12",
   },
 
+  /* AnTools Harness 展示页：运行时读取本站 plugins/ 下的同步数据 */
+  antools: {
+    pluginsIndex: "plugins/index.json",
+    releasesFile: "plugins/releases.json",
+    pluginRepo: "https://github.com/LiueCreater/AnTools-Plugins",
+    harnessRepo: "https://github.com/LiueCreater/AnTools-Harness",
+    pluginBranch: "main",
+  },
+
   /* 分类顺序即页面展示顺序 */
   categories: [
     {
@@ -141,6 +150,33 @@ window.SITE_DATA = {
       homepage: "",
     },
     {
+      id: "AnTools-Plugins",
+      name: "AnTools-Plugins",
+      category: "android",
+      featured: true,
+      summary:
+        "AnTools Harness 的插件仓库：集中存放插件 ZIP、plugin.json 与 index.json，目前收录 4 个插件。",
+      intro: [
+        "AnTools-Plugins 存放运行在 AnTools Harness 上的插件包。每个插件使用独立的包名目录并保留多个历史版本 ZIP，通过 GitHub Actions 自动校验 basic.txt 与压缩包结构，生成各自的 plugin.json 和根目录 index.json。",
+        "目前收录日历笔记、APK 对比、哔哩下载器、APK 改包四个插件；站点 AnTools Harness 页面会读取同步后的 plugins/ 数据，提供搜索、类型筛选、版本列表与下载入口。",
+      ],
+      highlights: [
+        "四个插件：日历笔记、APK 对比、哔哩下载器、APK 改包。",
+        "每个插件保留多个历史版本 ZIP，统一命名为 <包名>-<版本名>.zip。",
+        "GitHub Actions 自动校验并生成 plugin.json / index.json，定时同步到本站 plugins/。",
+        "支持站内搜索、类型筛选、详情查看与插件包下载。",
+      ],
+      tags: ["android", "antools", "plugins", "apk"],
+      language: "JavaScript",
+      languageColor: "#f1e05a",
+      license: "未标注",
+      updatedAt: "2026-12-18",
+      stars: 0,
+      forks: 0,
+      repoUrl: "https://github.com/LiueCreater/AnTools-Plugins",
+      homepage: "https://liuecreater.github.io/antools.html",
+    },
+    {
       id: "PersonalCourse",
       name: "PersonalCourse",
       category: "study",
@@ -165,6 +201,33 @@ window.SITE_DATA = {
       forks: 0,
       repoUrl: "https://github.com/LiueCreater/PersonalCourse",
       homepage: "",
+    },
+    {
+      id: "PersonalFiction",
+      name: "PersonalFiction",
+      category: "study",
+      featured: true,
+      summary:
+        "个人小说与文本资料归档，按收集来源分目录保存，并通过 BooksList 月度 JSON 同步到本站书架。",
+      intro: [
+        "PersonalFiction 用于归档个人收集的小说与文本资料，Collectanea、Debugs 等目录用于区分收集来源，后续可继续新增书籍目录并登记到书籍目录 JSON。",
+        "仓库内的 rule.txt 规范了文件格式、单文件 HTML 限制与元数据字段；GitHub Actions 会生成 BooksList 下的月度 JSON 索引，并自动同步到本站 bookslist/ 目录供小说书架页面读取。",
+      ],
+      highlights: [
+        "支持 txt、pdf、epub、docx、mobi、md 与单文件 HTML 等格式。",
+        "书籍目录与来源解耦，使用独立 JSON 记录目录列表，方便扩展新来源。",
+        "每月自动生成索引 JSON，记录上传时间、最新修改时间、大小与 raw 链接。",
+        "本站小说书架按月展示藏书，并提供文件链接与下载链接。",
+      ],
+      tags: ["novel", "ebook", "archive", "json-index"],
+      language: "Python",
+      languageColor: "#3572A5",
+      license: "未标注",
+      updatedAt: "2026-12-18",
+      stars: 0,
+      forks: 0,
+      repoUrl: "https://github.com/LiueCreater/PersonalFiction",
+      homepage: "https://liuecreater.github.io/books.html",
     },
     {
       id: "LiueCreater.github.io",

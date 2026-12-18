@@ -1,6 +1,6 @@
 # LiueCreater.github.io
 
-按分类展示公开仓库与项目简介，收录在线小游戏与桌游工具，并从 PersonalFiction 仓库的 BooksList 月度 JSON 同步小说书架的纯静态站点。无框架、无构建步骤，直接部署在 GitHub Pages。
+按分类展示公开仓库与项目简介，收录在线小游戏与桌游工具、AnTools Harness 发行版与插件中心，并从 PersonalFiction 仓库的 BooksList 月度 JSON 同步小说书架的纯静态站点。无框架、无构建步骤，直接部署在 GitHub Pages。
 
 ## 目录结构
 
@@ -11,6 +11,7 @@
 ├── repo.html               # 仓库详情：?name=仓库名
 ├── books.html              # 小说书架：读取本站 bookslist/，按月分组、搜索筛选
 ├── minigames.html          # 小游戏与工具：搜索 / 分组筛选
+├── antools.html            # AnTools Harness：最新三个发行版 + AnTools-Plugins 插件搜索与详情
 ├── webboard.html           # 留言板：giscus 完整留言列表与 GitHub 登录留言
 ├── 404.html                # 404 页面
 ├── .nojekyll               # 跳过 Jekyll 处理，原样发布静态文件
@@ -18,15 +19,16 @@
 │   ├── workflows/
 │   │   ├── sync-bookslist.yml  # 定时 / 手动从 PersonalFiction 同步 bookslist/
 │   │   ├── sync-webboard.yml   # 同步 giscus 配置与最近留言到 assets/data/
-│   │   └── sync-plugins.yml    # 同步 AnTools-Plugins 插件索引到 plugins/
+│   │   └── sync-plugins.yml    # 同步 AnTools-Plugins 插件索引与 AnTools-Harness 最新发行版到 plugins/
 │   └── scripts/
 │       ├── sync_webboard.py    # 调用 giscus API 生成 webboard.json / giscus.json
-│       └── sync_plugins.py     # 拉取插件 index.json / plugin.json 写入 plugins/
+│       └── sync_plugins.py     # 拉取插件 index.json / plugin.json 与发行版数据写入 plugins/
 ├── bookslist/              # 由 workflow 从 PersonalFiction/BooksList 同步的月度索引
 │   ├── List202612.json     # 月度图书列表（List<yyyyMM>.json）
 │   └── bookdirs.json       # 书籍目录配置
-├── plugins/                # 由 workflow 从 AnTools-Plugins 同步的插件索引
+├── plugins/                # 由 workflow 同步的插件索引与 Harness 发行版
 │   ├── index.json          # 插件列表：只有 name / author / package，顺序即最近更新
+│   ├── releases.json       # AnTools-Harness 最新三个发行版（APK / 源码 / 说明摘要）
 │   └── <包名>/plugin.json  # 单个插件的完整元信息与版本列表
 ├── minigames/              # 小游戏与工具的独立 HTML 页面
 │   ├── index.html          # 旧的演示入口页（独立页面，可保留或删除）
@@ -39,6 +41,7 @@
 │   │   ├── pages.css       # 详情页、404、动画与响应式
 │   │   ├── minigames.css   # 小游戏卡片、分组标题与配色
 │   │   ├── books.css       # 小说书架卡片、月份分组与格式配色
+│   │   ├── antools.css     # AnTools Harness 发行版卡片、插件卡片与详情弹窗
 │   │   └── comments.css    # 留言板预览、评论区与 giscus 容器样式
 │   ├── data/
 │   │   ├── giscus.json     # giscus 仓库 ID、分类 ID 与安装状态（workflow 自动生成）
@@ -50,6 +53,7 @@
 │   │   ├── repo.js         # 仓库详情页渲染
 │   │   ├── minigames.js    # 小游戏首页展示与列表页筛选、搜索
 │   │   ├── books.js        # 读取本站 bookslist/ 月度 JSON，渲染书架与文件 / 下载链接
+│   │   ├── antools.js      # 读取本站 plugins/，渲染发行版、插件搜索、详情与版本下载
 │   │   ├── comments.js     # 加载 giscus 评论（WebBoard 与各内容页）
 │   │   └── webboard.js     # 首页 WebBoard 最近留言预览
 │   └── img/
@@ -185,7 +189,14 @@ books: {
 }
 ```
 
-插件下载直链为 `https://raw.githubusercontent.com/LiueCreater/AnTools-Plugins/main/<包名>/<zip 文件名>`，用 `plugin.json` 里的 `sha256` 校验即可。展示页尚未实现，目前只有数据。
+插件下载直链为 `https://raw.githubusercontent.com/LiueCreater/AnTools-Plugins/main/<包名>/<zip 文件名>`，用 `plugin.json` 里的 `sha256` 校验即可。### AnTools Harness 展示页
+
+`antools.html`（顶部导航「AnTools Harness」）包含两部分：
+
+- **最新三个发行版**：读取本站 `plugins/releases.json`，展示版本号、versionCode、发布时间、摘要，以及 APK、源码与发行说明入口。该文件由 `sync_plugins.py` 在每次同步时读取 `AnTools-Harness` 的 `versions.json`、`versions.tsv` 与 `releases.atom` 生成，按 `order` 取最新三个版本。
+- **插件中心**：读取本站 `plugins/index.json` 与各 `<包名>/plugin.json`，支持按名称 / 包名 / 作者 / 权限搜索、按类型筛选、按更新时间 / 名称 / 版本数量 / 体积排序；卡片提供下载最新版按钮，详情弹窗展示完整介绍、权限声明、基本信息与全部历史版本下载。
+
+首页统计与仓库列表也已收录 `AnTools-Harness`、`AnTools-Plugins`（Android 工具分类）与 `PersonalFiction`（学习资料分类）。
 
 ## 留言板与评论（giscus）
 

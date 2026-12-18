@@ -353,6 +353,30 @@ svg {
   opacity: 0.65;
 }
 
+.nav-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+}
+
+.nav-toggle {
+  display: none;
+  width: 38px;
+  height: 38px;
+  place-items: center;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--card);
+  color: var(--text);
+  box-shadow: var(--shadow-toggle);
+}
+
+.nav-toggle svg {
+  width: 18px;
+  height: 18px;
+}
+
 .theme-toggle {
   width: 38px;
   height: 38px;
@@ -425,13 +449,15 @@ html.theme-anim *::after {
 .footer-links {
   display: flex;
   align-items: center;
-  gap: 18px;
+  flex-wrap: wrap;
+  gap: 10px 18px;
 }
 
 .footer-links a {
   display: inline-flex;
   align-items: center;
   gap: 5px;
+  white-space: nowrap;
   color: var(--text-soft);
   transition: color 0.2s ease;
 }

@@ -1,0 +1,53 @@
+{
+  "schema": 1,
+  "source": "LiueCreater/AnTools-Harness",
+  "updatedAt": "2026-12-16T07:48:12Z",
+  "latest": {
+    "name": "v1.0demo14fix3",
+    "code": 62
+  },
+  "releases": [
+    {
+      "tag": "v1.0demo14fix3",
+      "name": "v1.0demo14fix3",
+      "code": 62,
+      "title": "AnTools Harness v1.0demo14fix3",
+      "publishedAt": "2026-12-16T07:48:12Z",
+      "releaseUrl": "https://github.com/LiueCreater/AnTools-Harness/releases/tag/v1.0demo14fix3",
+      "apkName": "AnTools Harness_v1.0demo14fix3_预扫缓冲修复.apk",
+      "apkUrl": "https://aka.doubaocdn.com/s/5BOtIx8FzT",
+      "sourceName": "AnToolsHarness_源码_v1.0demo14fix3.zip",
+      "sourceUrl": "https://aka.doubaocdn.com/s/gmotGVInoR",
+      "docUrl": "https://aka.doubaocdn.com/s/CAfMWv6BFn",
+      "summary": "插件报告（Io4fbWoHfokMInxX5UScsi2BnAb）：升级到 v1.0demo14fix1/fix2 后，30 分钟、1080P 高码率的 B 站缓存视频合并全部失败（报 E_MUX_SCAN_TIMEOUT，文案是「读取中断」），插件自动降级成更早以前的「导出成 21:47」变成「合并失败，改分轨」。"
+    },
+    {
+      "tag": "v1.0demo14fix2",
+      "name": "v1.0demo14fix2",
+      "code": 61,
+      "title": "AnTools Harness v1.0demo14fix2",
+      "publishedAt": "2026-12-16T07:31:16Z",
+      "releaseUrl": "https://github.com/LiueCreater/AnTools-Harness/releases/tag/v1.0demo14fix2",
+      "apkName": "AnTools Harness_v1.0demo14fix2_侧边栏应用入口.apk",
+      "apkUrl": "https://aka.doubaocdn.com/s/9ZhPHkQtAI",
+      "sourceName": "AnToolsHarness_源码_v1.0demo14fix2.zip",
+      "sourceUrl": "https://aka.doubaocdn.com/s/zI6yZCcchG",
+      "docUrl": "https://aka.doubaocdn.com/s/oyJ6jGE26E",
+      "summary": "你反馈：v1.0demo14fix1 把文件选择器钉到 DocumentsUI 后，侧边栏里只有最近/图片/视频/音频/下载内容、设备卷和各种 DocumentsProvider（网盘等），没有 MT 管理器、华为「文件管理」这一类应用入口，而你希望达到截图里的效果——分隔线下面「错误报告」之后挂着一串带外跳图标的应用（录音机、图库、文件管理、选择、音乐、音乐播放器、Sketchbook、WPS…"
+    },
+    {
+      "tag": "v1.0demo14fix1",
+      "name": "v1.0demo14fix1",
+      "code": 60,
+      "title": "AnTools Harness v1.0demo14fix1",
+      "publishedAt": "2026-12-16T07:15:33Z",
+      "releaseUrl": "https://github.com/LiueCreater/AnTools-Harness/releases/tag/v1.0demo14fix1",
+      "apkName": "AnTools Harness_v1.0demo14fix1_合并修复.apk",
+      "apkUrl": "https://aka.doubaocdn.com/s/jXtmYwzTGm",
+      "sourceName": "AnToolsHarness_源码_v1.0demo14fix1.zip",
+      "sourceUrl": "https://aka.doubaocdn.com/s/AUb2UjLxUn",
+      "docUrl": "https://aka.doubaocdn.com/s/Q15j5Nda4T",
+      "summary": "同一版处理两件事： · 修长视频缓存合并被截短（插件问题报告《AnTools Harness 宿主端问题报告：长视频缓存合并截短》：B 站 30:52 缓存合并成 21:47）；"
+    }
+  ]
+}
