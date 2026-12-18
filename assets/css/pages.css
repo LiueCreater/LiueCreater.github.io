@@ -563,6 +563,7 @@ a.side-link:hover {
   }
 
   .hero-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     margin-top: 38px;
     gap: 10px;
   }
@@ -616,6 +617,20 @@ a.side-link:hover {
 }
 
 @media (max-width: 520px) {
+  .nav-links {
+    gap: 0;
+  }
+
+  .nav-link {
+    padding: 7px 7px;
+    font-size: 13px;
+  }
+
+  .nav-link.is-active::after {
+    left: 7px;
+    right: 7px;
+  }
+
   .category-grid {
     grid-template-columns: minmax(0, 1fr);
   }
