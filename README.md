@@ -9,10 +9,15 @@
 ├── index.html              # 首页：Hero、分类、精选仓库、小说书架、小游戏与工具
 ├── repositories.html       # 全部仓库：搜索 / 分类筛选 / 排序
 ├── repo.html               # 仓库详情：?name=仓库名
-├── books.html              # 小说书架：读取 PersonalFiction/BooksList，按月分组、搜索筛选
+├── books.html              # 小说书架：读取本站 bookslist/，按月分组、搜索筛选
 ├── minigames.html          # 小游戏与工具：搜索 / 分组筛选
 ├── 404.html                # 404 页面
 ├── .nojekyll               # 跳过 Jekyll 处理，原样发布静态文件
+├── .github/workflows/
+│   └── sync-bookslist.yml  # 定时 / 手动从 PersonalFiction 同步 bookslist/
+├── bookslist/              # 由 workflow 从 PersonalFiction/BooksList 同步的月度索引
+│   ├── List202612.json     # 月度图书列表（List<yyyyMM>.json）
+│   └── bookdirs.json       # 书籍目录配置
 ├── minigames/              # 小游戏与工具的独立 HTML 页面
 │   ├── index.html          # 旧的演示入口页（独立页面，可保留或删除）
 │   ├── games/              # 小游戏：象棋、国际象棋、五子棋、围棋、跳棋、2048
@@ -30,7 +35,7 @@
 │   │   ├── main.js         # 公共逻辑：渲染、筛选、搜索、入场动画、页面过渡
 │   │   ├── repo.js         # 仓库详情页渲染
 │   │   ├── minigames.js    # 小游戏首页展示与列表页筛选、搜索
-│   │   └── books.js        # 读取 PersonalFiction 月度 JSON，渲染书架与文件 / 下载链接
+│   │   └── books.js        # 读取本站 bookslist/ 月度 JSON，渲染书架与文件 / 下载链接
 │   └── img/
 │       └── favicon.svg
 └── README.md
@@ -49,7 +54,7 @@
   summary: "一句话简介",
   intro: ["详情页介绍段落 1", "详情页介绍段落 2"],
   highlights: ["功能要点 1", "功能要点 2"],
-  tags: ["tag-1", "tag-2"],
+  tags: ["tag-a", "tag-b"],
   language: "JavaScript",
   languageColor: "#f1e05a",
   license: "MIT",
@@ -104,12 +109,13 @@
 
 ## 小说书架
 
-小说书架不把书目写死在站点里，而是由浏览器直接读取 `LiueCreater/PersonalFiction` 仓库 `BooksList/` 下的月度 JSON（`List<yyyyMM>.json`）：
+小说书架不把书目写死在站点里，而是由浏览器读取本站 `bookslist/` 下的月度 JSON（`List<yyyyMM>.json`）：
 
 - 首页展示最新有书的月份预览与图书总数；`books.html` 按月份分组展示全部图书，支持搜索和按月份筛选。
 - 每张图书卡片提供「文件链接」（GitHub 文件页面）与「下载链接」（JSON 里的 `rawlink` 原文件直链）。
-- 书籍新增、修改、移动或删除由 PersonalFiction 的 GitHub Actions 自动更新对应月份 JSON，站点刷新后自动同步，不需要改动本站文件。
-- 仓库、分支、书籍目录和起始月份在 `assets/js/data.js` 的 `books` 配置中修改；默认从 `2026-12` 开始逐月探测到当前北京时间月份。若以后需要展示更早的月份或改用其他仓库，修改这里的配置即可。
+- 书籍新增、修改、移动或删除由 PersonalFiction 的 GitHub Actions 自动更新其 `BooksList/` 月度 JSON；本站的 `.github/workflows/sync-bookslist.yml` 每 5 分钟以及被手动 / `repository_dispatch` 触发时，从 PersonalFiction 拉取 `BooksList/List*.json` 与 `bookdirs.json` 到 `bookslist/`，校验 JSON 后提交并推送到本站 `main`，GitHub Pages 自动更新。
+- 也可以在 Actions 页面手动运行 `Sync BooksList` 工作流立即同步；本站 `bookslist/` 有变动时也会自动触发校验同步。
+- 仓库、分支、书籍目录、站点同步目录和起始月份在 `assets/js/data.js` 的 `books` 配置中修改；默认从 `2026-12` 开始逐月探测到当前北京时间月份。若以后需要展示更早的月份或改用其他仓库，修改这里的配置即可。
 
 ```js
 books: {
@@ -117,6 +123,7 @@ books: {
   repo: "PersonalFiction",
   branch: "main",
   booksDir: "BooksList",
+  siteDir: "bookslist",
   startMonth: "2026-12",
 }
 ```

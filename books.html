@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>小说书架 · Liue</title>
-  <meta name="description" content="从 PersonalFiction 仓库的 BooksList 月度索引自动同步的小说书架，按月分类展示图书，提供文件链接与下载链接。">
+  <meta name="description" content="由 PersonalFiction 月度索引自动同步到本站 bookslist 目录的小说书架，按月分类展示图书，提供文件链接与下载链接。">
   <meta name="theme-color" content="#fafaf8">
   <link rel="icon" type="image/svg+xml" href="assets/img/favicon.svg">
   <script>
@@ -71,7 +71,7 @@
         Library
       </span>
       <h1>小说书架</h1>
-      <p>从 PersonalFiction 仓库的 BooksList 月度索引自动同步，按上传月份分类展示藏书，每本书都提供文件链接与下载链接。</p>
+      <p>由 PersonalFiction 的 BooksList 月度索引自动同步到本站 bookslist 目录，按上传月份分类展示藏书，每本书都提供文件链接与下载链接。</p>
     </section>
 
     <section class="book-browser container" aria-label="藏书列表">
@@ -91,13 +91,13 @@
 
       <div class="result-bar">
         <span id="bookResultCount">—</span>
-        <span class="book-source">数据源：<a href="https://github.com/LiueCreater/PersonalFiction/tree/main/BooksList" target="_blank" rel="noopener">PersonalFiction · BooksList ↗</a></span>
+        <span class="book-source">数据源：<a href="https://github.com/LiueCreater/LiueCreater.github.io/tree/main/bookslist" target="_blank" rel="noopener">本站 bookslist · 同步自 PersonalFiction ↗</a></span>
         <button class="result-reset" id="bookReset" type="button" hidden>重置筛选</button>
       </div>
 
       <div class="book-state book-state-loading" id="bookStatus">
         <strong>正在读取藏书索引…</strong>
-        <span>数据来自 PersonalFiction 仓库的 BooksList 月度 JSON。</span>
+        <span>数据来自本站 bookslist 目录（由 PersonalFiction 自动同步）。</span>
       </div>
 
       <div class="book-months" id="bookMonths" hidden></div>
