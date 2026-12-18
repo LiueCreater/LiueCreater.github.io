@@ -448,3 +448,23 @@
     align-items: flex-start;
   }
 }
+
+/* 书架上线后的布局适配：首页 5 项统计与窄屏导航 */
+@media (min-width: 761px) {
+  .hero-stats {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    max-width: 1040px;
+  }
+}
+
+@media (max-width: 760px) {
+  .hero-stat:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 640px) {
+  .nav-link.gh-link {
+    display: none;
+  }
+}
