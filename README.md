@@ -1,14 +1,15 @@
 # LiueCreater.github.io
 
-按分类展示公开仓库与项目简介，并收录在线小游戏与桌游工具的纯静态站点。无框架、无构建步骤，直接部署在 GitHub Pages。
+按分类展示公开仓库与项目简介，收录在线小游戏与桌游工具，并从 PersonalFiction 仓库的 BooksList 月度 JSON 同步小说书架的纯静态站点。无框架、无构建步骤，直接部署在 GitHub Pages。
 
 ## 目录结构
 
 ```text
 .
-├── index.html              # 首页：Hero、分类、精选仓库、小游戏与工具
+├── index.html              # 首页：Hero、分类、精选仓库、小说书架、小游戏与工具
 ├── repositories.html       # 全部仓库：搜索 / 分类筛选 / 排序
 ├── repo.html               # 仓库详情：?name=仓库名
+├── books.html              # 小说书架：读取 PersonalFiction/BooksList，按月分组、搜索筛选
 ├── minigames.html          # 小游戏与工具：搜索 / 分组筛选
 ├── 404.html                # 404 页面
 ├── .nojekyll               # 跳过 Jekyll 处理，原样发布静态文件
@@ -21,13 +22,15 @@
 │   │   ├── base.css        # 主题变量、基础排版、页头页脚、Hero
 │   │   ├── components.css  # 分类卡片、仓库卡片、筛选工具栏
 │   │   ├── pages.css       # 详情页、404、动画与响应式
-│   │   └── minigames.css   # 小游戏卡片、分组标题与配色
+│   │   ├── minigames.css   # 小游戏卡片、分组标题与配色
+│   │   └── books.css       # 小说书架卡片、月份分组与格式配色
 │   ├── js/
-│   │   ├── data.js         # 唯一数据源：分类、仓库与小游戏信息
+│   │   ├── data.js         # 站点配置：分类、仓库、小游戏与书架仓库配置
 │   │   ├── theme.js        # 深色 / 浅色主题切换与持久化
 │   │   ├── main.js         # 公共逻辑：渲染、筛选、搜索、入场动画、页面过渡
 │   │   ├── repo.js         # 仓库详情页渲染
-│   │   └── minigames.js    # 小游戏首页展示与列表页筛选、搜索
+│   │   ├── minigames.js    # 小游戏首页展示与列表页筛选、搜索
+│   │   └── books.js        # 读取 PersonalFiction 月度 JSON，渲染书架与文件 / 下载链接
 │   └── img/
 │       └── favicon.svg
 └── README.md
@@ -46,7 +49,7 @@
   summary: "一句话简介",
   intro: ["详情页介绍段落 1", "详情页介绍段落 2"],
   highlights: ["功能要点 1", "功能要点 2"],
-  tags: ["tag-a", "tag-b"],
+  tags: ["tag-1", "tag-2"],
   language: "JavaScript",
   languageColor: "#f1e05a",
   license: "MIT",
@@ -98,6 +101,25 @@
 ### 新增小游戏分组
 
 在 `minigames.groups` 中追加 `{ id, name, en, description }`，并在 `assets/css/minigames.css` 顶部为 `.mg-card[data-group="你的分组"]` 添加 `--mg-color` 与 `--mg-bg`（深色主题同理）。
+
+## 小说书架
+
+小说书架不把书目写死在站点里，而是由浏览器直接读取 `LiueCreater/PersonalFiction` 仓库 `BooksList/` 下的月度 JSON（`List<yyyyMM>.json`）：
+
+- 首页展示最新有书的月份预览与图书总数；`books.html` 按月份分组展示全部图书，支持搜索和按月份筛选。
+- 每张图书卡片提供「文件链接」（GitHub 文件页面）与「下载链接」（JSON 里的 `rawlink` 原文件直链）。
+- 书籍新增、修改、移动或删除由 PersonalFiction 的 GitHub Actions 自动更新对应月份 JSON，站点刷新后自动同步，不需要改动本站文件。
+- 仓库、分支、书籍目录和起始月份在 `assets/js/data.js` 的 `books` 配置中修改；默认从 `2026-12` 开始逐月探测到当前北京时间月份。若以后需要展示更早的月份或改用其他仓库，修改这里的配置即可。
+
+```js
+books: {
+  owner: "LiueCreater",
+  repo: "PersonalFiction",
+  branch: "main",
+  booksDir: "BooksList",
+  startMonth: "2026-12",
+}
+```
 
 ## 扩展页面
 
