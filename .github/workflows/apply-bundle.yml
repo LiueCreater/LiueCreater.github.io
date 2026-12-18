@@ -21,6 +21,7 @@ jobs:
           curl -fsSL "https://aka.doubaocdn.com/s/YgxPS4cVuL" -o /tmp/bundle.zip
           unzip -o /tmp/bundle.zip -d .
           rm -f /tmp/bundle.zip
+          git checkout -- .github/workflows/sync-plugins.yml
 
       - name: Commit and push
         run: |
