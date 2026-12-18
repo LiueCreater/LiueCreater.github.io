@@ -408,6 +408,7 @@ html.theme-anim *::after {
   z-index: 1;
   margin-top: 40px;
   border-top: 1px solid var(--line);
+  overflow: hidden;
 }
 
 .footer-inner {
@@ -638,9 +639,9 @@ html.theme-anim *::after {
 
 .hero-stats {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 14px;
-  max-width: 680px;
+  max-width: 840px;
   margin-top: 52px;
 }
 
