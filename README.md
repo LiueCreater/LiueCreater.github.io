@@ -6,15 +6,20 @@
 
 ```text
 .
-├── index.html              # 首页：Hero、分类、精选仓库、小说书架、小游戏与工具
+├── index.html              # 首页：Hero、分类、精选仓库、小说书架、小游戏与工具、WebBoard
 ├── repositories.html       # 全部仓库：搜索 / 分类筛选 / 排序
 ├── repo.html               # 仓库详情：?name=仓库名
 ├── books.html              # 小说书架：读取本站 bookslist/，按月分组、搜索筛选
 ├── minigames.html          # 小游戏与工具：搜索 / 分组筛选
+├── webboard.html           # 留言板：giscus 完整留言列表与 GitHub 登录留言
 ├── 404.html                # 404 页面
 ├── .nojekyll               # 跳过 Jekyll 处理，原样发布静态文件
-├── .github/workflows/
-│   └── sync-bookslist.yml  # 定时 / 手动从 PersonalFiction 同步 bookslist/
+├── .github/
+│   ├── workflows/
+│   │   ├── sync-bookslist.yml  # 定时 / 手动从 PersonalFiction 同步 bookslist/
+│   │   └── sync-webboard.yml   # 同步 giscus 配置与最近留言到 assets/data/
+│   └── scripts/
+│       └── sync_webboard.py    # 调用 giscus API 生成 webboard.json / giscus.json
 ├── bookslist/              # 由 workflow 从 PersonalFiction/BooksList 同步的月度索引
 │   ├── List202612.json     # 月度图书列表（List<yyyyMM>.json）
 │   └── bookdirs.json       # 书籍目录配置
@@ -28,14 +33,20 @@
 │   │   ├── components.css  # 分类卡片、仓库卡片、筛选工具栏
 │   │   ├── pages.css       # 详情页、404、动画与响应式
 │   │   ├── minigames.css   # 小游戏卡片、分组标题与配色
-│   │   └── books.css       # 小说书架卡片、月份分组与格式配色
+│   │   ├── books.css       # 小说书架卡片、月份分组与格式配色
+│   │   └── comments.css    # 留言板预览、评论区与 giscus 容器样式
+│   ├── data/
+│   │   ├── giscus.json     # giscus 仓库 ID、分类 ID 与安装状态（workflow 自动生成）
+│   │   └── webboard.json   # 最近留言与总数（workflow 自动生成）
 │   ├── js/
-│   │   ├── data.js         # 站点配置：分类、仓库、小游戏与书架仓库配置
+│   │   ├── data.js         # 站点配置：分类、仓库、小游戏与书架配置
 │   │   ├── theme.js        # 深色 / 浅色主题切换与持久化
 │   │   ├── main.js         # 公共逻辑：渲染、筛选、搜索、入场动画、页面过渡
 │   │   ├── repo.js         # 仓库详情页渲染
 │   │   ├── minigames.js    # 小游戏首页展示与列表页筛选、搜索
-│   │   └── books.js        # 读取本站 bookslist/ 月度 JSON，渲染书架与文件 / 下载链接
+│   │   ├── books.js        # 读取本站 bookslist/ 月度 JSON，渲染书架与文件 / 下载链接
+│   │   ├── comments.js     # 加载 giscus 评论（WebBoard 与各内容页）
+│   │   └── webboard.js     # 首页 WebBoard 最近留言预览
 │   └── img/
 │       └── favicon.svg
 └── README.md
@@ -128,6 +139,27 @@ books: {
   startMonth: "2026-12",
 }
 ```
+
+## 留言板与评论（giscus）
+
+留言板与各内容页评论使用 [giscus](https://giscus.app/)，后台是公开仓库 `LiueCreater/Discussions`。网站按「来源 + 页面」区分 Discussion：
+
+- 留言板：`LiueCreater.github.io/messages`（首页 WebBoard 与 `webboard.html` 共用这一条 Discussion）
+- 内容页评论：`LiueCreater.github.io/comments/<page-key>`，例如 `LiueCreater.github.io/comments/books`、`LiueCreater.github.io/comments/repo/AnTools-Harness`
+- 以后接入其他站点时，按 `<source>/messages` 与 `<source>/comments/<page-key>` 继续扩展，具体约定见 Discussions 仓库的 `README.md` 与对应目录说明。
+
+工作方式：
+
+- `webboard.html` 与内容页通过 `assets/js/comments.js` 读取 `assets/data/giscus.json`，选择分类并加载 giscus；未登录访客可以浏览，登录 GitHub 后可以留言、回复、点赞。
+- 首页 `index.html` 的 WebBoard 预览通过 `assets/js/webboard.js` 读取本站 `assets/data/webboard.json`；`.github/workflows/sync-webboard.yml` 每 5 分钟调用 giscus 公共 API 更新 `assets/data/webboard.json` 与 `assets/data/giscus.json`（也支持在 Actions 页面手动运行 `Sync WebBoard`）。
+- 首次启用需要仓库 owner 手动完成：在 `LiueCreater/Discussions` 仓库 Settings → Features 中开启 Discussions；在 [giscus app](https://github.com/apps/giscus/installations/new) 安装到该仓库；如需区分来源，可新建 `WebBoard`、`Comments` 分类，否则会自动回退到 `General`。完成后运行一次 `Sync WebBoard` 工作流（或等待 5 分钟），站点会自动读取配置并启用评论区。
+- 配置与来源前缀定义在 `assets/js/comments.js` 与 `assets/js/webboard.js` 顶部的 `FALLBACK` 配置对象中；新增评论位置只需在页面放置：
+
+```html
+<div class="comments-card" data-comments data-comment-key="your-page-key"></div>
+```
+
+并引入 `assets/css/comments.css` 与 `assets/js/comments.js`。
 
 ## 扩展页面
 
