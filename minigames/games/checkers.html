@@ -1,0 +1,894 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>跳棋</title>
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{height:100%;}
+  body{
+    margin:0;
+    background:#f7f3e8;
+    background-image:radial-gradient(circle at 50% 0%, #fdfaf2 0%, #f3ecdc 100%);
+    font-family:"PingFang SC","Microsoft YaHei","Hiragino Sans GB",sans-serif;
+    color:#6d634d;
+    display:flex;align-items:center;justify-content:center;
+    overflow:hidden;
+  }
+  #app{display:flex;gap:22px;transform-origin:center center;}
+
+  /* ---------- 左侧面板 ---------- */
+  #side{width:236px;height:570px;display:flex;flex-direction:column;gap:16px;}
+  .top{display:flex;flex-direction:column;gap:8px;}
+  .cap{font-size:11px;letter-spacing:5px;color:#c0b59c;user-select:none;}
+  #timer{
+    font-size:42px;font-weight:600;line-height:1;letter-spacing:2px;
+    color:#8c7f64;font-variant-numeric:tabular-nums;
+    text-shadow:0 1px 0 #fff;
+  }
+  #turnTag{
+    font-size:14px;letter-spacing:2px;color:#b3a78c;height:22px;
+    display:flex;align-items:center;gap:7px;
+  }
+  #turnTag .dotc{
+    width:13px;height:13px;border-radius:50%;display:inline-block;
+    box-shadow:inset 0 1px 2px rgba(255,255,255,.5),0 1px 2px rgba(120,100,70,.28);
+  }
+
+  #pcount{display:flex;gap:6px;margin-top:4px;}
+  #pcount button{
+    flex:1;font-size:13px;padding:7px 0;border-radius:9px;
+  }
+  #pcount button.on{
+    background:#e2d7bc;border-color:#cfc0a0;color:#5f5540;font-weight:600;
+  }
+  #pcount button:disabled{opacity:.45;cursor:not-allowed;}
+
+  #startBtn{margin-top:4px;}
+
+  .logbox{flex:1;min-height:0;display:flex;flex-direction:column;gap:8px;}
+  #log{
+    flex:1;min-height:0;overflow-y:auto;padding-right:6px;
+    font-size:13px;line-height:1.95;letter-spacing:.5px;
+    scrollbar-width:thin;scrollbar-color:#e0d6bf transparent;
+  }
+  #log::-webkit-scrollbar{width:5px;}
+  #log::-webkit-scrollbar-thumb{background:#e2d8c1;border-radius:3px;}
+  #log .ln{white-space:nowrap;}
+  #log .mvno{color:#cfc3a8;margin-right:5px;}
+
+  .btns{display:flex;gap:8px;}
+  .btns button{flex:1;font-size:13px;padding:9px 4px;}
+
+  button{
+    font-family:inherit;cursor:pointer;
+    border:1px solid #ded4bd;background:#fffdf7;color:#7d7157;
+    padding:10px 14px;border-radius:10px;font-size:14px;letter-spacing:1px;
+    box-shadow:0 2px 6px rgba(150,135,105,.13);
+    transition:background .18s,transform .1s,box-shadow .18s,opacity .2s;
+  }
+  button:hover:not(:disabled){background:#f8f2e3;}
+  button:active:not(:disabled){transform:translateY(1px);}
+  button:disabled{opacity:.45;cursor:not-allowed;}
+  #startBtn{background:#ebdfc5;border-color:#ded0b0;color:#6b5f45;font-weight:600;}
+  #startBtn:hover{background:#e5d7b8;}
+
+  /* ---------- 棋盘 ---------- */
+  #boardWrap{
+    position:relative;width:500px;height:570px;border-radius:16px;
+    background:linear-gradient(160deg,#fdfaf1 0%,#f7f0df 55%,#f2e8d4 100%);
+    box-shadow:
+      0 14px 36px rgba(130,112,80,.18),
+      0 2px 6px rgba(130,112,80,.10),
+      inset 0 0 0 1px rgba(178,162,130,.28);
+    overflow:hidden;
+    cursor:pointer;
+  }
+  #boardSvg{position:absolute;inset:0;width:100%;height:100%;display:block;}
+  #layer{position:absolute;inset:0;}
+
+  /* ---------- 棋子 ---------- */
+  .stone{
+    position:absolute;width:30px;height:30px;
+    margin-left:-15px;margin-top:-15px;border-radius:50%;
+    z-index:3;pointer-events:none;
+    transition:left .17s cubic-bezier(.3,.9,.4,1),
+               top  .17s cubic-bezier(.3,.9,.4,1),
+               transform .16s ease;
+    will-change:left,top;
+  }
+  .stone::before{
+    content:'';position:absolute;inset:0;border-radius:50%;
+    box-shadow:
+      0 3px 6px rgba(90,75,50,.30),
+      0 1px 1px rgba(90,75,50,.24),
+      inset 0 2px 3px rgba(255,255,255,.55),
+      inset 0 -2px 4px rgba(0,0,0,.16);
+  }
+  .stone.sel{transform:scale(1.14);z-index:4;}
+  .stone.sel::before{
+    box-shadow:
+      0 5px 11px rgba(90,75,50,.38),
+      0 0 0 3px rgba(205,176,116,.62),
+      inset 0 2px 3px rgba(255,255,255,.55);
+  }
+  .stone.spawn{animation:drop .22s cubic-bezier(.3,.9,.4,1) both;}
+  @keyframes drop{
+    0%{transform:scale(.4);opacity:0;}
+    70%{transform:scale(1.06);opacity:1;}
+    100%{transform:scale(1);opacity:1;}
+  }
+
+  /* ---------- 可走圆点 ---------- */
+  .dot{
+    position:absolute;width:19px;height:19px;
+    margin-left:-9.5px;margin-top:-9.5px;border-radius:50%;
+    background:#c6c6c6;
+    box-shadow:0 1px 3px rgba(0,0,0,.12),inset 0 1px 1px rgba(255,255,255,.7);
+    z-index:2;pointer-events:none;
+    animation:dotIn .2s ease both;
+  }
+  @keyframes dotIn{from{transform:scale(.25);opacity:0;}to{transform:scale(1);opacity:1;}}
+
+  /* ---------- 提示层 ---------- */
+  #hint{
+    position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+    background:rgba(253,250,242,.95);
+    color:#a89a7c;padding:17px 30px;border-radius:13px;
+    font-size:15px;letter-spacing:2px;line-height:1.8;text-align:center;
+    max-width:84%;
+    box-shadow:0 8px 24px rgba(150,135,105,.20),inset 0 0 0 1px rgba(200,186,155,.4);
+    pointer-events:none;z-index:20;transition:opacity .35s ease;
+  }
+  #hint.hide{opacity:0;}
+
+  /* ---------- 规则按钮与弹窗 ---------- */
+  #rulesBtn{
+    position:fixed;right:26px;bottom:26px;z-index:40;
+    padding:11px 24px;border-radius:12px;font-weight:600;
+    background:#ebdfc5;border:1px solid #ded0b0;color:#6b5f45;
+    box-shadow:0 5px 16px rgba(150,135,105,.24);
+  }
+  #rulesBtn:hover{background:#e5d7b8;}
+
+  #modal{
+    position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;
+    background:rgba(70,60,45,.26);
+    transition:opacity .25s ease;
+  }
+  #modal.hide{opacity:0;pointer-events:none;}
+  #modalBox{
+    width:min(580px,88vw);max-height:82vh;overflow-y:auto;
+    background:linear-gradient(160deg,#fdfaf1,#f5eddc);
+    border-radius:16px;padding:26px 30px 30px;
+    box-shadow:0 22px 54px rgba(90,75,50,.30),inset 0 0 0 1px rgba(190,175,140,.5);
+    color:#6d634d;font-size:14px;line-height:1.85;
+    scrollbar-width:thin;scrollbar-color:#ddd0b6 transparent;
+  }
+  #modalBox::-webkit-scrollbar{width:6px;}
+  #modalBox::-webkit-scrollbar-thumb{background:#e2d8c1;border-radius:3px;}
+  #modalBox h3{margin:0 0 14px;font-size:19px;letter-spacing:3px;color:#8c7f64;font-weight:600;}
+  #modalBox h4{margin:18px 0 6px;font-size:14px;letter-spacing:1px;color:#9a8b6b;font-weight:600;}
+  #modalBox p{margin:6px 0;}
+  #modalBox ul{margin:6px 0;padding-left:20px;}
+  #modalBox li{margin:3px 0;}
+  #modalBox b{color:#8a7a58;}
+  #closeModal{
+    display:block;margin:22px auto 0;min-width:120px;
+    background:#ebdfc5;border-color:#ded0b0;color:#6b5f45;font-weight:600;
+  }
+</style>
+</head>
+<body>
+
+<div id="app">
+  <aside id="side">
+    <div class="top">
+      <div class="cap">用 时</div>
+      <div id="timer">00:00</div>
+      <div id="turnTag">未开始</div>
+      <div class="cap" style="margin-top:2px;">人 数</div>
+      <div id="pcount">
+        <button data-n="2">2 人</button>
+        <button data-n="3">3 人</button>
+        <button data-n="4">4 人</button>
+        <button data-n="6">6 人</button>
+      </div>
+      <button id="startBtn">开始游戏</button>
+    </div>
+
+    <div class="logbox">
+      <div class="cap">棋 谱</div>
+      <div id="log"></div>
+      <div class="btns">
+        <button id="undoBtn">悔 棋</button>
+      </div>
+    </div>
+  </aside>
+
+  <main id="boardWrap">
+    <svg id="boardSvg" viewBox="0 0 500 570" xmlns="http://www.w3.org/2000/svg"></svg>
+    <div id="layer"></div>
+    <div id="hint">点击「开始游戏」</div>
+  </main>
+</div>
+
+<button id="rulesBtn">规 则</button>
+
+<div id="modal" class="hide">
+  <div id="modalBox">
+    <h3>跳 棋 规 则</h3>
+
+    <h4>一、棋盘</h4>
+    <p>本程序使用标准 <b>中国跳棋</b> 六角星棋盘，共 <b>121 个孔位</b>：中央六边形 61 个孔位，外围 6 个角各 10 个孔位。</p>
+    <p>棋子放在孔位上，不可叠放。</p>
+
+    <h4>二、人数与起始位置</h4>
+    <p>支持 <b>2 人、3 人、4 人、6 人</b> 对局，对局开始前可在左侧选择。每位玩家占据一个角，共 10 枚棋子。</p>
+    <ul>
+      <li><b>2 人</b>：使用相对的两个角。</li>
+      <li><b>3 人</b>：使用互不相邻的三个角。</li>
+      <li><b>4 人</b>：使用两对相对的角。</li>
+      <li><b>6 人</b>：六个角全部使用。</li>
+    </ul>
+
+    <h4>三、目标</h4>
+    <p>把自己的 <b>全部 10 枚棋子</b> 移动到<b>对面角</b>（与本方起始角正相对的那个角）的 10 个孔位上，最先完成者获胜。</p>
+    <p>对面角若有其他玩家的棋子占据，同样属于合法落点，棋子可以停在对方起始区域内（只是不能永久占住对方的出发位置，实际对局中通常不会发生冲突）。</p>
+
+    <h4>四、移动方式</h4>
+    <p>轮到走棋时，可以选择一枚己方棋子，执行以下两种移动之一：</p>
+    <ul>
+      <li><b>单步移动</b>：向六个相邻方向之一移动一格，目标位置必须为空。</li>
+      <li><b>跳跃</b>：跳过紧邻的一枚棋子（<b>己方或对方均可</b>），落在该棋子沿同一直线方向紧邻的下一格，落点必须为空。</li>
+    </ul>
+    <p>跳跃可以<b>连续进行</b>：一次走棋中可以连续跳跃多次，每跳一次都必须满足“相邻有子、落点为空”的条件。跳跃路径可以拐弯，方向每跳一次可自由选择。</p>
+    <p>一次走棋可以在任意一个合法的中间落点停下，不要求跳到最远。被跳过的棋子<b>不会被吃掉</b>，始终留在原处。</p>
+
+    <h4>五、操作说明</h4>
+    <ul>
+      <li>点击「开始游戏」后开始计时，此时才可走棋；对局中再次点击可重新开局。</li>
+      <li>点击己方棋子将其选中，棋盘上以<b>浅灰色圆点</b>显示所有合法落点（含单步与连跳可达位置）。</li>
+      <li>点击任一圆点即可完成移动，若为连跳，棋子会沿跳跃路径逐格移动。</li>
+      <li>点击其他己方棋子可切换选中；点击空白处取消选中。</li>
+      <li>左侧「棋谱」按顺序记录每一步，格式为「红 5-3 → 7-2」，数字为行号与行内列号。</li>
+      <li>「悔棋」可撤销上一步，棋谱与回合同步回退。</li>
+      <li>右下角「规则」按钮随时可打开本说明。</li>
+    </ul>
+
+    <h4>六、胜负</h4>
+    <p>率先把 10 枚棋子全部移到对面角的玩家获胜，对局立即结束并停止计时。</p>
+
+    <button id="closeModal">关 闭</button>
+  </div>
+</div>
+
+<script>
+(function(){
+  'use strict';
+
+  /* ================= 基本常量 ================= */
+  const SQRT3 = Math.sqrt(3);
+  const CELL  = 22;
+  const CX = 250, CY = 285;
+  const VIEW_W = 500, VIEW_H = 570;
+
+  const COLORS = [
+    {name:'红', main:'#c1635a', dark:'#a04c44', light:'#e9bbb6'},
+    {name:'蓝', main:'#5b84ad', dark:'#486b90', light:'#bcd2e4'},
+    {name:'绿', main:'#7fa05a', dark:'#678546', light:'#c8d9b3'},
+    {name:'黄', main:'#d3a04e', dark:'#b2843a', light:'#efd6ab'},
+    {name:'紫', main:'#8a76a8', dark:'#705d8d', light:'#cec2dd'},
+    {name:'青', main:'#5aa3b5', dark:'#468797', light:'#b5d6de'}
+  ];
+
+  const PLAYER_SETS = {
+    2: [0, 3],
+    3: [0, 2, 4],
+    4: [0, 1, 3, 4],
+    6: [0, 1, 2, 3, 4, 5]
+  };
+
+  const DIRS = [
+    [1,-1,0],[1,0,-1],[0,1,-1],
+    [-1,1,0],[-1,0,1],[0,-1,1]
+  ];
+
+  const boardWrap = document.getElementById('boardWrap');
+  const layer     = document.getElementById('layer');
+  const svg       = document.getElementById('boardSvg');
+  const logEl     = document.getElementById('log');
+  const timerEl   = document.getElementById('timer');
+  const turnEl    = document.getElementById('turnTag');
+  const hint      = document.getElementById('hint');
+  const startBtn  = document.getElementById('startBtn');
+  const undoBtn   = document.getElementById('undoBtn');
+  const pcount    = document.getElementById('pcount');
+
+  /* ================= 生成棋盘点 ================= */
+  const points = [];
+  const pIndex = new Map();
+
+  function addP(x, y, z, arm) {
+    const k = x + ',' + y + ',' + z;
+    if (pIndex.has(k)) return;
+    pIndex.set(k, points.length);
+    points.push({x, y, z, arm: arm});
+  }
+
+  // 中央六边形（半径 4）
+  for (let x = -4; x <= 4; x++) {
+    for (let y = -4; y <= 4; y++) {
+      const z = -x - y;
+      if (Math.abs(z) <= 4) addP(x, y, z, -1);
+    }
+  }
+
+  // 六个臂：基臂顶点 A(4,-4,0) B(4,0,-4) C(8,-4,-4)
+  const baseArm = [];
+  for (let j = 1; j <= 4; j++) {
+    for (let i = 0; i + j <= 4; i++) {
+      baseArm.push([4 + j, -4 + i, -i - j]);
+    }
+  }
+
+  for (let a = 0; a < 6; a++) {
+    for (const p0 of baseArm) {
+      let [x, y, z] = p0;
+      for (let k = 0; k < a; k++) {
+        const nx = -z, ny = -x, nz = -y;
+        x = nx; y = ny; z = nz;
+      }
+      addP(x, y, z, a);
+    }
+  }
+
+  // 像素坐标 + 行列编号
+  const rowMap = new Map();
+
+  points.forEach((p, i) => {
+    p.px = CX + SQRT3 * (p.x + p.z / 2) * CELL;
+    p.py = CY + 1.5 * p.z * CELL;
+    if (!rowMap.has(p.z)) rowMap.set(p.z, []);
+    rowMap.get(p.z).push(i);
+  });
+
+  rowMap.forEach((arr, z) => {
+    arr.sort((a, b) => points[a].x - points[b].x);
+    arr.forEach((idx, k) => {
+      points[idx].row = z + 9;
+      points[idx].col = k + 1;
+    });
+  });
+
+  // 邻居
+  const nbrs = points.map(p => {
+    const out = [];
+    for (const [dx, dy, dz] of DIRS) {
+      const k = (p.x + dx) + ',' + (p.y + dy) + ',' + (p.z + dz);
+      if (pIndex.has(k)) out.push(pIndex.get(k));
+    }
+    return out;
+  });
+
+  // 各角点集
+  const cornerPoints = [[], [], [], [], [], []];
+  points.forEach((p, i) => {
+    if (p.arm >= 0) cornerPoints[p.arm].push(i);
+  });
+
+  /* ================= 绘制棋盘 ================= */
+  (function drawBoard(){
+    let s = '';
+
+    // 六角星轮廓
+    const STAR = [
+      [4,0,-4], [8,-4,-4], [4,-4,0], [4,-8,4],
+      [0,-4,4], [-4,-4,8], [-4,0,4], [-8,4,4],
+      [-4,4,0], [-4,8,-4], [0,4,-4], [4,4,-8]
+    ];
+    const poly = STAR.map(([x, y, z]) => {
+      const sx = CX + SQRT3 * (x + z / 2) * CELL;
+      const sy = CY + 1.5 * z * CELL;
+      return sx.toFixed(2) + ',' + sy.toFixed(2);
+    }).join(' ');
+
+    s += `<polygon points="${poly}" fill="rgba(253,249,238,.72)"
+            stroke="#cbb994" stroke-width="1.6" stroke-linejoin="round"/>`;
+
+    // 孔位
+    points.forEach(p => {
+      s += `<circle cx="${p.px.toFixed(2)}" cy="${p.py.toFixed(2)}" r="12.4"
+              fill="#eee4cd" stroke="rgba(184,164,126,.42)" stroke-width="1"/>`;
+    });
+
+    svg.innerHTML = s;
+  })();
+
+  /* ================= 对局状态 ================= */
+  let numPlayers = 2;
+  let corners = PLAYER_SETS[2];
+  let stones = new Map();        // id -> {pt, player}
+  let stoneEls = new Map();      // id -> DOM
+  let occ = new Array(points.length).fill(null);   // pointIdx -> id
+  let nextId = 1;
+
+  let currentPlayer = 0;
+  let started = false;
+  let over = false;
+  let animating = false;
+  let selectedId = null;
+
+  let history = [];
+  let moves = [];
+  let dots = [];
+
+  let timerId = null;
+  let baseMs = 0;
+  let startedAt = 0;
+
+  /* ================= 初始化棋子 ================= */
+  function setupPieces() {
+    stones.clear();
+    stoneEls.forEach(el => el.remove());
+    stoneEls.clear();
+    occ.fill(null);
+    nextId = 1;
+
+    corners.forEach((corner, pi) => {
+      cornerPoints[corner].forEach(pt => {
+        const id = nextId++;
+        stones.set(id, {pt: pt, player: pi});
+        occ[pt] = id;
+      });
+    });
+  }
+
+  /* ================= 渲染 ================= */
+  function render() {
+    // 棋子
+    for (const [id, st] of stones) {
+      const p = points[st.pt];
+      const color = COLORS[corners[st.player]];
+      let el = stoneEls.get(id);
+
+      if (!el) {
+        el = document.createElement('div');
+        el.className = 'stone spawn';
+        el.style.left = p.px + 'px';
+        el.style.top  = p.py + 'px';
+        el.style.background = `radial-gradient(circle at 35% 28%, ${color.light} 0%, ${color.main} 52%, ${color.dark} 100%)`;
+        layer.appendChild(el);
+        stoneEls.set(id, el);
+        requestAnimationFrame(() => el.classList.remove('spawn'));
+      } else {
+        el.style.left = p.px + 'px';
+        el.style.top  = p.py + 'px';
+      }
+
+      el.classList.toggle('sel', id === selectedId);
+    }
+
+    // 清理
+    for (const [id, el] of Array.from(stoneEls)) {
+      if (!stones.has(id)) {
+        el.remove();
+        stoneEls.delete(id);
+      }
+    }
+  }
+
+  function clearDots() {
+    dots.forEach(d => d.remove());
+    dots = [];
+  }
+
+  function showDots(list) {
+    clearDots();
+    list.forEach(pt => {
+      const p = points[pt];
+      const d = document.createElement('div');
+      d.className = 'dot';
+      d.style.left = p.px + 'px';
+      d.style.top  = p.py + 'px';
+      layer.appendChild(d);
+      dots.push(d);
+    });
+  }
+
+  /* ================= 走法计算 ================= */
+  function findMoves(fromPt) {
+    const res = new Map();   // pt -> path
+    const visited = new Set([fromPt]);
+    const queue = [[fromPt, [fromPt]]];
+
+    // 单步
+    for (const n of nbrs[fromPt]) {
+      if (occ[n] === null) {
+        res.set(n, [fromPt, n]);
+        visited.add(n);
+      }
+    }
+
+    // 连跳
+    while (queue.length) {
+      const [cur, path] = queue.shift();
+      for (const mid of nbrs[cur]) {
+        if (occ[mid] === null) continue;                 // 必须有子可跳
+        const dx = points[mid].x - points[cur].x;
+        const dy = points[mid].y - points[cur].y;
+        const dz = points[mid].z - points[cur].z;
+        const k = (points[mid].x + dx) + ',' +
+                  (points[mid].y + dy) + ',' +
+                  (points[mid].z + dz);
+        if (!pIndex.has(k)) continue;
+        const over = pIndex.get(k);
+        if (occ[over] !== null) continue;                // 落点必须为空
+        if (visited.has(over)) continue;
+
+        visited.add(over);
+        const np = path.concat([over]);
+        res.set(over, np);
+        queue.push([over, np]);
+      }
+    }
+    return res;
+  }
+
+  /* ================= 棋谱 ================= */
+  function ptName(pt) {
+    const p = points[pt];
+    return p.row + '-' + p.col;
+  }
+
+  function updateLog() {
+    logEl.innerHTML = '';
+    moves.forEach((m, i) => {
+      const line = document.createElement('div');
+      line.className = 'ln';
+
+      const n = document.createElement('span');
+      n.className = 'mvno';
+      n.textContent = (i + 1) + '.';
+
+      const s = document.createElement('span');
+      const color = COLORS[corners[m.player]];
+      s.style.color = color.dark;
+      s.textContent = color.name + ' ' + ptName(m.from) + ' → ' + ptName(m.to);
+
+      line.appendChild(n);
+      line.appendChild(s);
+      logEl.appendChild(line);
+    });
+    logEl.scrollTop = logEl.scrollHeight;
+  }
+
+  /* ================= 状态提示 ================= */
+  function updateStatus() {
+    if (!started && !over) {
+      turnEl.innerHTML = '未开始';
+      return;
+    }
+    if (over) return;
+    const color = COLORS[corners[currentPlayer]];
+    turnEl.innerHTML =
+      `<span class="dotc" style="background:${color.main}"></span>` +
+      color.name + '方走棋';
+  }
+
+  /* ================= 点击处理 ================= */
+  boardWrap.addEventListener('click', e => {
+    if (!started || over || animating) return;
+
+    const rect = boardWrap.getBoundingClientRect();
+    const k = rect.width / VIEW_W;
+    const x = (e.clientX - rect.left) / k;
+    const y = (e.clientY - rect.top) / k;
+
+    // 找最近的孔位
+    let best = -1, bestD = Infinity;
+    for (let i = 0; i < points.length; i++) {
+      const p = points[i];
+      const dx = x - p.px, dy = y - p.py;
+      const d = dx * dx + dy * dy;
+      if (d < bestD) { bestD = d; best = i; }
+    }
+    if (best < 0) return;
+    if (bestD > 24 * 24) return;
+
+    onPoint(best);
+  });
+
+  function onPoint(pt) {
+    const id = occ[pt];
+
+    // 点击自己的棋子 → 选中
+    if (id !== null && stones.get(id).player === currentPlayer) {
+      if (selectedId === id) {
+        selectedId = null;
+        clearDots();
+        render();
+        return;
+      }
+      selectedId = id;
+      const fromPt = stones.get(id).pt;
+      const mv = findMoves(fromPt);
+      render();
+      showDots(Array.from(mv.keys()));
+      return;
+    }
+
+    // 已选中且点到可走位置 → 移动
+    if (selectedId !== null) {
+      const st = stones.get(selectedId);
+      const mv = findMoves(st.pt);
+      if (mv.has(pt)) {
+        const path = mv.get(pt);
+        doMove(selectedId, path);
+        return;
+      }
+    }
+
+    // 其他 → 取消
+    selectedId = null;
+    clearDots();
+    render();
+  }
+
+  /* ================= 执行移动 ================= */
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+  async function doMove(id, path) {
+    animating = true;
+
+    history.push({
+      stones: new Map(Array.from(stones, ([k, v]) => [k, {pt: v.pt, player: v.player}])),
+      occ: occ.slice(),
+      currentPlayer,
+      moveCount: moves.length
+    });
+
+    const st = stones.get(id);
+    const fromPt = st.pt;
+    const toPt = path[path.length - 1];
+
+    clearDots();
+    selectedId = null;
+
+    const el = stoneEls.get(id);
+
+    // 逐步动画
+    for (let i = 1; i < path.length; i++) {
+      const p = points[path[i]];
+      el.style.left = p.px + 'px';
+      el.style.top  = p.py + 'px';
+      await sleep(160);
+    }
+
+    // 更新状态
+    occ[fromPt] = null;
+    occ[toPt] = id;
+    stones.set(id, {pt: toPt, player: st.player});
+
+    moves.push({player: st.player, from: fromPt, to: toPt});
+    updateLog();
+
+    animating = false;
+
+    // 胜负判定
+    if (checkWin(st.player)) {
+      finishGame(st.player);
+      render();
+      return;
+    }
+
+    currentPlayer = (currentPlayer + 1) % numPlayers;
+    updateStatus();
+    render();
+  }
+
+  /* ================= 胜负判定 ================= */
+  function checkWin(pi) {
+    const goalCorner = (corners[pi] + 3) % 6;
+    const goalSet = new Set(cornerPoints[goalCorner]);
+
+    for (const [id, st] of stones) {
+      if (st.player !== pi) continue;
+      if (!goalSet.has(st.pt)) return false;
+    }
+    return true;
+  }
+
+  function finishGame(pi) {
+    over = true;
+    started = false;
+    stopTimer();
+
+    const color = COLORS[corners[pi]];
+    turnEl.innerHTML =
+      `<span class="dotc" style="background:${color.main}"></span>` +
+      color.name + '方胜';
+
+    hint.innerHTML =
+      `<b style="color:${color.dark}">${color.name}方获胜！</b><br>` +
+      '所有棋子均已到达对面角<br>' +
+      `用时 ${timerEl.textContent}`;
+    hint.classList.remove('hide');
+
+    startBtn.textContent = '重新开始';
+    setCountDisabled(false);
+  }
+
+  /* ================= 悔棋 ================= */
+  function undo() {
+    if (animating) return;
+    if (!history.length) return;
+
+    const h = history.pop();
+    stones = h.stones;
+    occ = h.occ;
+    currentPlayer = h.currentPlayer;
+
+    while (moves.length > h.moveCount) moves.pop();
+
+    selectedId = null;
+    clearDots();
+    over = false;
+    started = true;
+
+    if (timerId === null) {
+      startedAt = Date.now();
+      timerId = setInterval(tick, 200);
+    }
+
+    hint.classList.add('hide');
+    startBtn.textContent = '重新开始';
+    setCountDisabled(true);
+
+    render();
+    updateLog();
+    updateStatus();
+  }
+
+  /* ================= 计时器 ================= */
+  function fmt(ms) {
+    const t = Math.floor(ms / 1000);
+    return String(Math.floor(t / 60)).padStart(2, '0') + ':' +
+           String(t % 60).padStart(2, '0');
+  }
+
+  function tick() {
+    timerEl.textContent = fmt(baseMs + (Date.now() - startedAt));
+  }
+
+  function stopTimer() {
+    if (timerId) {
+      baseMs += Date.now() - startedAt;
+      clearInterval(timerId);
+      timerId = null;
+      timerEl.textContent = fmt(baseMs);
+    }
+  }
+
+  /* ================= 开始 / 重置 ================= */
+  function setCountDisabled(dis) {
+    Array.from(pcount.children).forEach(b => { b.disabled = dis; });
+  }
+
+  function syncCountButtons() {
+    Array.from(pcount.children).forEach(b => {
+      b.classList.toggle('on', Number(b.dataset.n) === numPlayers);
+    });
+  }
+
+  function startGame() {
+    corners = PLAYER_SETS[numPlayers];
+    currentPlayer = 0;
+    started = true;
+    over = false;
+    animating = false;
+    selectedId = null;
+    history = [];
+    moves = [];
+    baseMs = 0;
+
+    setupPieces();
+    clearDots();
+
+    logEl.innerHTML = '';
+    timerEl.textContent = '00:00';
+    clearInterval(timerId);
+    timerId = null;
+
+    startedAt = Date.now();
+    timerId = setInterval(tick, 200);
+
+    hint.classList.add('hide');
+    startBtn.textContent = '重新开始';
+    setCountDisabled(true);
+
+    render();
+    updateLog();
+    updateStatus();
+  }
+
+  function resetAll() {
+    corners = PLAYER_SETS[numPlayers];
+    currentPlayer = 0;
+    started = false;
+    over = false;
+    animating = false;
+    selectedId = null;
+    history = [];
+    moves = [];
+    baseMs = 0;
+
+    setupPieces();
+    clearDots();
+
+    clearInterval(timerId);
+    timerId = null;
+
+    timerEl.textContent = '00:00';
+    logEl.innerHTML = '';
+    hint.textContent = '点击「开始游戏」';
+    hint.classList.remove('hide');
+    startBtn.textContent = '开始游戏';
+    setCountDisabled(false);
+    syncCountButtons();
+
+    render();
+    turnEl.innerHTML = '未开始';
+  }
+
+  /* ================= 事件绑定 ================= */
+  startBtn.addEventListener('click', () => {
+    if (started) {
+      stopTimer();
+      resetAll();
+    } else {
+      startGame();
+    }
+  });
+
+  undoBtn.addEventListener('click', undo);
+
+  pcount.addEventListener('click', e => {
+    const btn = e.target.closest('button');
+    if (!btn || btn.disabled) return;
+    numPlayers = Number(btn.dataset.n);
+    resetAll();
+  });
+
+  const modal = document.getElementById('modal');
+  document.getElementById('rulesBtn').addEventListener('click', () => {
+    modal.classList.remove('hide');
+  });
+  document.getElementById('closeModal').addEventListener('click', () => {
+    modal.classList.add('hide');
+  });
+  modal.addEventListener('click', e => {
+    if (e.target === modal) modal.classList.add('hide');
+  });
+
+  /* ================= 自适应缩放 ================= */
+  function fit() {
+    const app = document.getElementById('app');
+    const w = 236 + 22 + VIEW_W;
+    const h = VIEW_H;
+    const k = Math.min(1,
+      (window.innerWidth  - 60) / w,
+      (window.innerHeight - 60) / h
+    );
+    app.style.transform = 'scale(' + Math.max(0.42, k) + ')';
+  }
+  window.addEventListener('resize', fit);
+
+  /* ================= 启动 ================= */
+  resetAll();
+  fit();
+})();
+</script>
+</body>
+</html>

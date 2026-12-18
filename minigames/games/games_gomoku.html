@@ -1,0 +1,654 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>五子棋</title>
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{height:100%;}
+  body{
+    margin:0;
+    background:#f7f3e8;
+    background-image:radial-gradient(circle at 50% 0%, #fdfaf2 0%, #f3ecdc 100%);
+    font-family:"PingFang SC","Microsoft YaHei","Hiragino Sans GB",sans-serif;
+    color:#6d634d;
+    display:flex;align-items:center;justify-content:center;
+    overflow:hidden;
+  }
+  #app{display:flex;gap:22px;transform-origin:center center;}
+
+  /* ---------- ��侧面板 ---------- */
+  #side{width:236px;height:496px;display:flex;flex-direction:column;gap:18px;}
+  .top{display:flex;flex-direction:column;gap:8px;}
+  .cap{font-size:11px;letter-spacing:5px;color:#c0b59c;user-select:none;}
+  #timer{
+    font-size:42px;font-weight:600;line-height:1;letter-spacing:2px;
+    color:#8c7f64;font-variant-numeric:tabular-nums;
+    text-shadow:0 1px 0 #fff;
+  }
+  #turnTag{font-size:13px;letter-spacing:2px;color:#b3a78c;height:18px;}
+  #startBtn{margin-top:8px;}
+
+  .logbox{flex:1;min-height:0;display:flex;flex-direction:column;gap:8px;}
+  #log{
+    flex:1;min-height:0;overflow-y:auto;padding-right:6px;
+    font-size:13px;line-height:1.95;letter-spacing:.5px;
+    scrollbar-width:thin;scrollbar-color:#e0d6bf transparent;
+  }
+  #log::-webkit-scrollbar{width:5px;}
+  #log::-webkit-scrollbar-thumb{background:#e2d8c1;border-radius:3px;}
+  #log .ln{white-space:nowrap;}
+  #log .mvno{color:#cfc3a8;margin-right:6px;}
+  #log .bk{color:#a9a39a;}
+  #log .wh{color:#c9a89f;}
+
+  .btns{display:flex;gap:8px;}
+  .btns button{flex:1;font-size:13px;padding:9px 4px;}
+
+  button{
+    font-family:inherit;cursor:pointer;
+    border:1px solid #ded4bd;background:#fffdf7;color:#7d7157;
+    padding:10px 14px;border-radius:10px;font-size:14px;letter-spacing:1px;
+    box-shadow:0 2px 6px rgba(150,135,105,.13);
+    transition:background .18s,transform .1s,box-shadow .18s,opacity .2s;
+  }
+  button:hover{background:#f8f2e3;}
+  button:active{transform:translateY(1px);}
+  button:disabled{opacity:.45;cursor:not-allowed;}
+  #startBtn{background:#ebdfc5;border-color:#ded0b0;color:#6b5f45;font-weight:600;}
+  #startBtn:hover{background:#e5d7b8;}
+
+  /* ---------- 棋盘 ---------- */
+  #boardWrap{
+    position:relative;width:496px;height:496px;border-radius:16px;
+    background:linear-gradient(160deg,#f9f3e3 0%,#f4ebd6 55%,#eee2c8 100%);
+    box-shadow:
+      0 14px 36px rgba(130,112,80,.18),
+      0 2px 6px rgba(130,112,80,.10),
+      inset 0 0 0 1px rgba(178,162,130,.28),
+      inset 0 0 40px rgba(190,170,130,.10);
+    overflow:hidden;
+    cursor:pointer;
+  }
+  #boardSvg{position:absolute;inset:0;width:100%;height:100%;display:block;}
+  #layer{position:absolute;inset:0;}
+
+  /* ---------- 棋子 ---------- */
+  .stone{
+    position:absolute;width:28px;height:28px;
+    margin-left:-14px;margin-top:-14px;border-radius:50%;
+    z-index:3;pointer-events:none;
+    transition:left .32s cubic-bezier(.25,.8,.3,1),
+               top  .32s cubic-bezier(.25,.8,.3,1);
+    will-change:left,top;
+  }
+  .stone::before{
+    content:'';position:absolute;inset:0;border-radius:50%;
+  }
+  .stone.black::before{
+    background:radial-gradient(circle at 35% 28%, #6b6257 0%, #3a352d 48%, #1d1a16 100%);
+    box-shadow:
+      0 3px 5px rgba(60,50,35,.40),
+      0 1px 1px rgba(60,50,35,.30),
+      inset 0 1px 2px rgba(255,255,255,.18),
+      inset 0 -2px 3px rgba(0,0,0,.35);
+  }
+  .stone.white::before{
+    background:radial-gradient(circle at 35% 28%, #ffffff 0%, #f4efe2 48%, #ded4bd 100%);
+    box-shadow:
+      0 3px 5px rgba(125,110,82,.30),
+      0 1px 1px rgba(125,110,82,.24),
+      inset 0 1px 2px rgba(255,255,255,.95),
+      inset 0 -2px 3px rgba(170,150,115,.20);
+  }
+
+  /* 连子数字 */
+  .stone .cnt{
+    position:absolute;inset:0;display:flex;
+    align-items:center;justify-content:center;
+    font-size:13px;font-weight:700;line-height:1;
+    color:#9a9a9a;
+    text-shadow:0 0 2px #fff,0 0 3px #fff,0 0 4px #fff;
+    pointer-events:none;z-index:4;
+  }
+
+  @keyframes drop{
+    0%{transform:scale(.35);opacity:0;}
+    70%{transform:scale(1.1);opacity:1;}
+    100%{transform:scale(1);opacity:1;}
+  }
+  .stone.spawn{animation:drop .22s ease both;}
+
+  /* ---------- 提示层 ---------- */
+  #hint{
+    position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+    background:rgba(253,250,242,.94);
+    color:#a89a7c;padding:18px 30px;border-radius:13px;
+    font-size:15px;letter-spacing:2px;line-height:1.8;text-align:center;
+    max-width:86%;
+    box-shadow:0 8px 24px rgba(150,135,105,.20),inset 0 0 0 1px rgba(200,186,155,.4);
+    pointer-events:none;z-index:20;transition:opacity .35s ease;
+  }
+  #hint.hide{opacity:0;}
+
+  /* ---------- 右上 / 右下按钮 ---------- */
+  #expandBtn{
+    position:fixed;right:26px;top:26px;z-index:40;
+    padding:11px 22px;border-radius:12px;font-weight:600;
+    background:#ebdfc5;border:1px solid #ded0b0;color:#6b5f45;
+    box-shadow:0 5px 16px rgba(150,135,105,.24);
+  }
+  #expandBtn:hover:not(:disabled){background:#e5d7b8;}
+  #expandBtn.on{background:#d8e0c6;border-color:#c3ceab;color:#5d6b48;}
+
+  #rulesBtn{
+    position:fixed;right:26px;bottom:26px;z-index:40;
+    padding:11px 24px;border-radius:12px;font-weight:600;
+    background:#ebdfc5;border:1px solid #ded0b0;color:#6b5f45;
+    box-shadow:0 5px 16px rgba(150,135,105,.24);
+  }
+  #rulesBtn:hover{background:#e5d7b8;}
+
+  #modal{
+    position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;
+    background:rgba(70,60,45,.26);
+    transition:opacity .25s ease;
+  }
+  #modal.hide{opacity:0;pointer-events:none;}
+  #modalBox{
+    width:min(560px,88vw);max-height:82vh;overflow-y:auto;
+    background:linear-gradient(160deg,#fdfaf1,#f5eddc);
+    border-radius:16px;padding:26px 30px 30px;
+    box-shadow:0 22px 54px rgba(90,75,50,.30),inset 0 0 0 1px rgba(190,175,140,.5);
+    color:#6d634d;font-size:14px;line-height:1.85;
+    scrollbar-width:thin;scrollbar-color:#ddd0b6 transparent;
+  }
+  #modalBox::-webkit-scrollbar{width:6px;}
+  #modalBox::-webkit-scrollbar-thumb{background:#e2d8c1;border-radius:3px;}
+  #modalBox h3{margin:0 0 14px;font-size:19px;letter-spacing:3px;color:#8c7f64;font-weight:600;}
+  #modalBox h4{margin:18px 0 6px;font-size:14px;letter-spacing:1px;color:#9a8b6b;font-weight:600;}
+  #modalBox p{margin:6px 0;}
+  #modalBox ul{margin:6px 0;padding-left:20px;}
+  #modalBox li{margin:3px 0;}
+  #modalBox b{color:#8a7a58;}
+  #closeModal{
+    display:block;margin:22px auto 0;min-width:120px;
+    background:#ebdfc5;border-color:#ded0b0;color:#6b5f45;font-weight:600;
+  }
+</style>
+</head>
+<body>
+
+<div id="app">
+  <aside id="side">
+    <div class="top">
+      <div class="cap">用 时</div>
+      <div id="timer">00:00</div>
+      <div id="turnTag">未开始</div>
+      <button id="startBtn">开始游戏</button>
+    </div>
+    <div class="logbox">
+      <div class="cap">棋 谱</div>
+      <div id="log"></div>
+      <div class="btns">
+        <button id="undoBtn">悔 棋</button>
+      </div>
+    </div>
+  </aside>
+
+  <main id="boardWrap">
+    <svg id="boardSvg" viewBox="0 0 496 496" xmlns="http://www.w3.org/2000/svg"></svg>
+    <div id="layer"></div>
+    <div id="hint">点击「开始游戏」</div>
+  </main>
+</div>
+
+<button id="expandBtn">扩展：关</button>
+<button id="rulesBtn">规 则</button>
+
+<div id="modal" class="hide">
+  <div id="modalBox">
+    <h3>五 子 棋 规 则</h3>
+
+    <h4>一、棋盘与棋子</h4>
+    <p>标准五子棋使用 <b>15×15</b> 的交叉点棋盘，共 225 个落子点。本程序使用米白色木质风格棋盘，棋子落在交叉点上。</p>
+    <p>黑方先行，白方随后，双方轮流在空交叉点上落下一子，落子后不得移动，也不得提掉对方棋子。</p>
+
+    <h4>二、胜负判定</h4>
+    <p>任意一方在横、竖、斜（含两个斜向）四个方向上，<b>率先连成 5 个或 5 个以上同色棋子</b>，即告获胜。</p>
+    <p>若棋盘被下满仍无人连成五子，则为和棋（本程序开启扩展模式时棋盘不会下满）。</p>
+
+    <h4>三、连子提示</h4>
+    <p>当同色棋子在一条直线上连成 <b>3 个及以上</b> 时，该连线上的每颗棋子都会显示一个浅灰色数字，表示这条连线当前的棋子数。这只是一项辅助提示，不改变任何规则。</p>
+    <p>若一颗棋子同时属于多条连线，显示其中最长的那条连线的数量。</p>
+
+    <h4>四、扩展棋盘模式（可选）</h4>
+    <p>本程序提供“<b>扩展棋盘</b>”功能，可在对局开始前通过右上角按钮切换：</p>
+    <ul>
+      <li><b>关闭</b>（默认）：棋盘固定为 15×15，越界位置不可落子，为标准规则。</li>
+      <li><b>开启</b>：当棋子落在当前可见棋盘的最外一行或最外一列时，棋盘会向外扩展，视野随之滑动，形成一个“<b>滑动窗口</b>”，可无限向外延伸。</li>
+    </ul>
+    <p>开启扩展模式后，棋子若滑出可见区域不会消失，将视野滑回即可看到；悔棋会同时还原视野位置。</p>
+
+    <h4>五、本程序操作说明</h4>
+    <ul>
+      <li>点击「开始游戏」后开始计时，此时才可落子；对局中再次点击可重置棋盘。</li>
+      <li>在棋盘交叉点上点击即可落子，黑先白后自动轮换。</li>
+      <li>左侧「棋谱」按顺序记录每一手，格式为「黑 H8」，字母为列、数字为行（自下往上计数）。</li>
+      <li>「悔棋」可撤销上一步，棋谱同步回退。</li>
+      <li>右上角「扩展」按钮仅在对局未开始时可用。</li>
+      <li>右下角「规则」按钮随时可打开本说明。</li>
+    </ul>
+
+    <button id="closeModal">关 闭</button>
+  </div>
+</div>
+
+<script>
+(function(){
+  'use strict';
+
+  /* ================= 常量 ================= */
+  const WIN   = 15;                                   // 可见窗口 15×15
+  const CELL  = 32;
+  const PAD   = 24;
+  const SIZE  = PAD * 2 + (WIN - 1) * CELL;           // 496
+  const BLACK = 'b', WHITE = 'w';
+
+  const px = c => PAD + c * CELL;                     // 窗口内列坐标
+  const py = r => PAD + r * CELL;                     // 窗口内行坐标
+
+  const boardWrap = document.getElementById('boardWrap');
+  const layer     = document.getElementById('layer');
+  const svg       = document.getElementById('boardSvg');
+  const logEl     = document.getElementById('log');
+  const timerEl   = document.getElementById('timer');
+  const turnEl    = document.getElementById('turnTag');
+  const hint      = document.getElementById('hint');
+  const startBtn  = document.getElementById('startBtn');
+  const undoBtn   = document.getElementById('undoBtn');
+  const expandBtn = document.getElementById('expandBtn');
+
+  /* ================= 状态 ================= */
+  let stones    = new Map();      // "r,c" -> 'b' | 'w'
+  const stoneEls = new Map();     // "r,c" -> DOM
+  let history   = [];             // 悔棋快照
+  let moves     = [];             // 棋谱
+
+  let turn      = BLACK;
+  let started   = false;
+  let over      = false;
+  let expandable = false;
+  let viewR = 0, viewC = 0;       // 可见窗口左上角对应的绝对坐标
+
+  let timerId = null;
+  let baseMs = 0;
+  let startedAt = 0;
+
+  const keyOf = (r, c) => r + ',' + c;
+
+  /* ================= 绘制棋盘 ================= */
+  (function buildGrid(){
+    let s = '';
+    for (let i = 0; i < WIN; i++) {
+      s += `<line x1="${px(0)}" y1="${py(i)}" x2="${px(WIN-1)}" y2="${py(i)}"
+              stroke="#bba983" stroke-width="1.1" stroke-linecap="round"/>`;
+      s += `<line x1="${px(i)}" y1="${py(0)}" x2="${px(i)}" y2="${py(WIN-1)}"
+              stroke="#bba983" stroke-width="1.1" stroke-linecap="round"/>`;
+    }
+    s += `<rect x="${px(0)}" y="${py(0)}" width="${(WIN-1)*CELL}" height="${(WIN-1)*CELL}"
+            fill="none" stroke="#a89371" stroke-width="1.6"/>`;
+    [[3,3],[3,11],[7,7],[11,3],[11,11]].forEach(([r, c]) => {
+      s += `<circle cx="${px(c)}" cy="${py(r)}" r="2.8" fill="#a89371"/>`;
+    });
+    svg.innerHTML = s;
+  })();
+
+  /* ================= 连子统计 ================= */
+  function computeLineLengths() {
+    const res = new Map();
+    const dirs = [[0,1],[1,0],[1,1],[1,-1]];
+
+    for (const [k, color] of stones) {
+      const [r, c] = k.split(',').map(Number);
+      let best = 0;
+
+      for (const [dr, dc] of dirs) {
+        let len = 1;
+        let rr = r - dr, cc = c - dc;
+        while (stones.get(keyOf(rr, cc)) === color) { len++; rr -= dr; cc -= dc; }
+        rr = r + dr; cc = c + dc;
+        while (stones.get(keyOf(rr, cc)) === color) { len++; rr += dr; cc += dc; }
+        if (len > best) best = len;
+      }
+      if (best >= 3) res.set(k, best);
+    }
+    return res;
+  }
+
+  /* ================= 渲染 ================= */
+  function render() {
+    const counts = computeLineLengths();
+
+    for (const [k, color] of stones) {
+      const [r, c] = k.split(',').map(Number);
+      const vr = r - viewR;
+      const vc = c - viewC;
+      const left = px(vc);
+      const top  = py(vr);
+
+      let el = stoneEls.get(k);
+      if (!el) {
+        el = document.createElement('div');
+        el.className = 'stone ' + (color === BLACK ? 'black' : 'white');
+        const cnt = document.createElement('span');
+        cnt.className = 'cnt';
+        el.appendChild(cnt);
+        el.style.left = left + 'px';
+        el.style.top  = top + 'px';
+        layer.appendChild(el);
+        stoneEls.set(k, el);
+        el.classList.add('spawn');
+        setTimeout(() => el.classList.remove('spawn'), 260);
+      } else {
+        el.style.left = left + 'px';
+        el.style.top  = top + 'px';
+      }
+
+      const cntEl = el.querySelector('.cnt');
+      const n = counts.get(k);
+      cntEl.textContent = n ? String(n) : '';
+    }
+
+    // 清理已不存在的棋子
+    for (const [k, el] of Array.from(stoneEls)) {
+      if (!stones.has(k)) {
+        el.remove();
+        stoneEls.delete(k);
+      }
+    }
+  }
+
+  /* ================= 坐标名 ================= */
+  function coordName(r, c) {
+    let col;
+    if (c >= 0) col = String.fromCharCode(65 + c);
+    else        col = '-' + String.fromCharCode(65 - c - 1);
+    return col + (WIN - r);
+  }
+
+  /* ================= 棋谱 ================= */
+  function updateLog() {
+    logEl.innerHTML = '';
+    moves.forEach((m, i) => {
+      const line = document.createElement('div');
+      line.className = 'ln';
+
+      const n = document.createElement('span');
+      n.className = 'mvno';
+      n.textContent = (i + 1) + '.';
+
+      const s = document.createElement('span');
+      s.className = m.color === BLACK ? 'bk' : 'wh';
+      s.textContent = (m.color === BLACK ? '黑 ' : '白 ') + coordName(m.r, m.c);
+
+      line.appendChild(n);
+      line.appendChild(s);
+      logEl.appendChild(line);
+    });
+    logEl.scrollTop = logEl.scrollHeight;
+  }
+
+  function updateStatus() {
+    if (!started) { turnEl.textContent = over ? '已结束' : '未开始'; return; }
+    turnEl.textContent = turn === BLACK ? '黑方走棋' : '白方走棋';
+  }
+
+  /* ================= 胜负判定 ================= */
+  function checkWin(r, c, color) {
+    const dirs = [[0,1],[1,0],[1,1],[1,-1]];
+    for (const [dr, dc] of dirs) {
+      let len = 1;
+      let rr = r - dr, cc = c - dc;
+      while (stones.get(keyOf(rr, cc)) === color) { len++; rr -= dr; cc -= dc; }
+      rr = r + dr; cc = c + dc;
+      while (stones.get(keyOf(rr, cc)) === color) { len++; rr += dr; cc += dc; }
+      if (len >= 5) return true;
+    }
+    return false;
+  }
+
+  /* ================= 视野滑动 ================= */
+  function slideIfNeeded(r, c) {
+    const vr = r - viewR;
+    const vc = c - viewC;
+
+    if (vr === 0)            viewR -= 1;
+    else if (vr === WIN - 1) viewR += 1;
+
+    if (vc === 0)            viewC -= 1;
+    else if (vc === WIN - 1) viewC += 1;
+  }
+
+  /* ================= 落子 ================= */
+  function play(r, c) {
+    if (!started || over) return;
+    const k = keyOf(r, c);
+    if (stones.has(k)) return;
+
+    if (!expandable && (r < 0 || r >= WIN || c < 0 || c >= WIN)) return;
+
+    const color = turn;
+
+    history.push({ r, c, color, viewR, viewC });
+    stones.set(k, color);
+    moves.push({ r, c, color });
+
+    if (expandable) slideIfNeeded(r, c);
+
+    const won = checkWin(r, c, color);
+    turn = color === BLACK ? WHITE : BLACK;
+
+    render();
+    updateLog();
+    updateStatus();
+
+    if (won) {
+      over = true;
+      started = false;
+      stopTimer();
+      const name = color === BLACK ? '黑方' : '白方';
+      turnEl.textContent = name + '胜';
+      hint.innerHTML = `<b>${name}五子连珠，获胜！</b><br>点击「开始游戏」再来一局`;
+      hint.classList.remove('hide');
+      startBtn.textContent = '开始游戏';
+      expandBtn.disabled = false;
+    }
+  }
+
+  /* ================= 点击 ================= */
+  boardWrap.addEventListener('click', e => {
+    if (!started || over) return;
+
+    const rect = boardWrap.getBoundingClientRect();
+    const k = rect.width / SIZE;
+    const x = (e.clientX - rect.left) / k;
+    const y = (e.clientY - rect.top) / k;
+
+    const vc = Math.round((x - PAD) / CELL);
+    const vr = Math.round((y - PAD) / CELL);
+
+    if (vr < 0 || vr >= WIN || vc < 0 || vc >= WIN) return;
+
+    const dx = x - px(vc), dy = y - py(vr);
+    if (dx * dx + dy * dy > (CELL * 0.6) * (CELL * 0.6)) return;
+
+    play(viewR + vr, viewC + vc);
+  });
+
+  /* ================= 悔棋 ================= */
+  function undo() {
+    if (!history.length) return;
+
+    const h = history.pop();
+    stones.delete(keyOf(h.r, h.c));
+    moves.pop();
+
+    viewR = h.viewR;
+    viewC = h.viewC;
+    turn  = h.color;
+
+    if (over) {
+      over = false;
+      started = true;
+      if (timerId === null && baseMs >= 0) {
+        startedAt = Date.now();
+        timerId = setInterval(tick, 200);
+      }
+      startBtn.textContent = '重新开始';
+      expandBtn.disabled = true;
+    }
+
+    hint.classList.add('hide');
+
+    // 被悔掉的棋子淡出
+    const el = stoneEls.get(keyOf(h.r, h.c));
+    if (el) {
+      stoneEls.delete(keyOf(h.r, h.c));
+      el.style.transition = 'transform .22s ease, opacity .22s ease';
+      el.style.transform = 'scale(.2)';
+      el.style.opacity = '0';
+      setTimeout(() => el.remove(), 240);
+    }
+
+    render();
+    updateLog();
+    updateStatus();
+  }
+
+  /* ================= 计时器 ================= */
+  function fmt(ms) {
+    const t = Math.floor(ms / 1000);
+    return String(Math.floor(t / 60)).padStart(2, '0') + ':' +
+           String(t % 60).padStart(2, '0');
+  }
+
+  function tick() {
+    timerEl.textContent = fmt(baseMs + (Date.now() - startedAt));
+  }
+
+  function stopTimer() {
+    if (timerId) {
+      baseMs += Date.now() - startedAt;
+      clearInterval(timerId);
+      timerId = null;
+      timerEl.textContent = fmt(baseMs);
+    }
+  }
+
+  /* ================= 开始 / 重置 ================= */
+  function startGame() {
+    stones.clear();
+    stoneEls.forEach(el => el.remove());
+    stoneEls.clear();
+
+    history = [];
+    moves = [];
+    turn = BLACK;
+    over = false;
+    started = true;
+    viewR = 0;
+    viewC = 0;
+    baseMs = 0;
+
+    logEl.innerHTML = '';
+    timerEl.textContent = '00:00';
+    clearInterval(timerId);
+    timerId = null;
+
+    startedAt = Date.now();
+    timerId = setInterval(tick, 200);
+
+    hint.classList.add('hide');
+    startBtn.textContent = '重新开始';
+    expandBtn.disabled = true;
+
+    render();
+    updateLog();
+    updateStatus();
+  }
+
+  function resetAll() {
+    started = false;
+    over = false;
+    stones.clear();
+    stoneEls.forEach(el => el.remove());
+    stoneEls.clear();
+    history = [];
+    moves = [];
+    turn = BLACK;
+    viewR = 0;
+    viewC = 0;
+    baseMs = 0;
+
+    clearInterval(timerId);
+    timerId = null;
+
+    timerEl.textContent = '00:00';
+    logEl.innerHTML = '';
+    hint.textContent = '点击「开始游戏」';
+    hint.classList.remove('hide');
+    startBtn.textContent = '开始游戏';
+    expandBtn.disabled = false;
+
+    render();
+    updateStatus();
+  }
+
+  /* ================= 事件绑定 ================= */
+  startBtn.addEventListener('click', () => {
+    if (started) resetAll();
+    else startGame();
+  });
+
+  undoBtn.addEventListener('click', undo);
+
+  expandBtn.addEventListener('click', () => {
+    if (started) return;
+    expandable = !expandable;
+    expandBtn.textContent = '扩展：' + (expandable ? '开' : '关');
+    expandBtn.classList.toggle('on', expandable);
+  });
+
+  const modal = document.getElementById('modal');
+  document.getElementById('rulesBtn').addEventListener('click', () => {
+    modal.classList.remove('hide');
+  });
+  document.getElementById('closeModal').addEventListener('click', () => {
+    modal.classList.add('hide');
+  });
+  modal.addEventListener('click', e => {
+    if (e.target === modal) modal.classList.add('hide');
+  });
+
+  /* ================= 自适应缩放 ================= */
+  function fit() {
+    const app = document.getElementById('app');
+    const w = 236 + 22 + SIZE;
+    const h = SIZE;
+    const k = Math.min(1,
+      (window.innerWidth  - 60) / w,
+      (window.innerHeight - 60) / h
+    );
+    app.style.transform = 'scale(' + Math.max(0.42, k) + ')';
+  }
+  window.addEventListener('resize', fit);
+
+  /* ================= 启动 ================= */
+  resetAll();
+  fit();
+})();
+</script>
+</body>
+</html>

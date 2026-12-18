@@ -1,0 +1,810 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>围棋</title>
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{height:100%;}
+  body{
+    margin:0;
+    background:#f7f3e8;
+    background-image:radial-gradient(circle at 50% 0%, #fdfaf2 0%, #f3ecdc 100%);
+    font-family:"PingFang SC","Microsoft YaHei","Hiragino Sans GB",sans-serif;
+    color:#6d634d;
+    display:flex;align-items:center;justify-content:center;
+    overflow:hidden;
+  }
+  #app{display:flex;gap:22px;transform-origin:center center;}
+
+  /* ---------- 左��面板 ---------- */
+  #side{width:236px;height:516px;display:flex;flex-direction:column;gap:18px;}
+  .top{display:flex;flex-direction:column;gap:8px;}
+  .cap{font-size:11px;letter-spacing:5px;color:#c0b59c;user-select:none;}
+  #timer{
+    font-size:42px;font-weight:600;line-height:1;letter-spacing:2px;
+    color:#8c7f64;font-variant-numeric:tabular-nums;
+    text-shadow:0 1px 0 #fff;
+  }
+  #turnTag{font-size:13px;letter-spacing:2px;color:#b3a78c;height:18px;}
+  #capTag{font-size:12px;letter-spacing:1px;color:#c3b79c;height:16px;}
+  #startBtn{margin-top:8px;}
+
+  .logbox{flex:1;min-height:0;display:flex;flex-direction:column;gap:8px;}
+  #log{
+    flex:1;min-height:0;overflow-y:auto;padding-right:6px;
+    font-size:13px;line-height:1.95;letter-spacing:.5px;
+    scrollbar-width:thin;scrollbar-color:#e0d6bf transparent;
+  }
+  #log::-webkit-scrollbar{width:5px;}
+  #log::-webkit-scrollbar-thumb{background:#e2d8c1;border-radius:3px;}
+  #log .ln{white-space:nowrap;}
+  #log .mvno{color:#cfc3a8;margin-right:6px;}
+  #log .bk{color:#a9a39a;}
+  #log .wh{color:#c9a89f;}
+
+  .btns{display:flex;gap:8px;}
+  .btns button{flex:1;font-size:13px;padding:9px 4px;}
+
+  button{
+    font-family:inherit;cursor:pointer;
+    border:1px solid #ded4bd;background:#fffdf7;color:#7d7157;
+    padding:10px 14px;border-radius:10px;font-size:14px;letter-spacing:1px;
+    box-shadow:0 2px 6px rgba(150,135,105,.13);
+    transition:background .18s,transform .1s,box-shadow .18s,opacity .2s;
+  }
+  button:hover{background:#f8f2e3;}
+  button:active{transform:translateY(1px);}
+  #startBtn{background:#ebdfc5;border-color:#ded0b0;color:#6b5f45;font-weight:600;}
+  #startBtn:hover{background:#e5d7b8;}
+
+  /* ---------- 棋盘 ---------- */
+  #boardWrap{
+    position:relative;width:516px;height:516px;border-radius:16px;
+    background:linear-gradient(160deg,#f9f3e3 0%,#f4ebd6 55%,#eee2c8 100%);
+    box-shadow:
+      0 14px 36px rgba(130,112,80,.18),
+      0 2px 6px rgba(130,112,80,.10),
+      inset 0 0 0 1px rgba(178,162,130,.28),
+      inset 0 0 40px rgba(190,170,130,.10);
+    overflow:hidden;
+    cursor:pointer;
+  }
+  #boardSvg{position:absolute;inset:0;width:100%;height:100%;display:block;}
+  #layer{position:absolute;inset:0;}
+
+  /* ---------- 棋子 ---------- */
+  .stone{
+    position:absolute;width:50px;height:50px;
+    margin-left:-25px;margin-top:-25px;border-radius:50%;
+    z-index:3;pointer-events:none;
+    transition:opacity .26s ease, transform .26s ease;
+    will-change:transform,opacity;
+  }
+  .stone::before{
+    content:'';position:absolute;inset:0;border-radius:50%;
+  }
+  .stone.black::before{
+    background:radial-gradient(circle at 35% 28%, #6b6257 0%, #3a352d 48%, #1d1a16 100%);
+    box-shadow:
+      0 4px 9px rgba(60,50,35,.38),
+      0 1px 2px rgba(60,50,35,.30),
+      inset 0 2px 3px rgba(255,255,255,.18),
+      inset 0 -3px 6px rgba(0,0,0,.35);
+  }
+  .stone.white::before{
+    background:radial-gradient(circle at 35% 28%, #ffffff 0%, #f4efe2 48%, #ded4bd 100%);
+    box-shadow:
+      0 4px 9px rgba(125,110,82,.30),
+      0 1px 2px rgba(125,110,82,.24),
+      inset 0 2px 3px rgba(255,255,255,.95),
+      inset 0 -3px 6px rgba(170,150,115,.20);
+  }
+  .stone.last::after{
+    content:'';position:absolute;left:50%;top:50%;
+    width:8px;height:8px;margin:-4px 0 0 -4px;border-radius:50%;
+  }
+  .stone.black.last::after{background:#efe7d6;}
+  .stone.white.last::after{background:#5c5346;}
+  .stone.gone{opacity:0;transform:scale(.35);}
+
+  @keyframes drop{
+    0%{transform:scale(.55);opacity:0;}
+    70%{transform:scale(1.04);opacity:1;}
+    100%{transform:scale(1);opacity:1;}
+  }
+  .stone.spawn{animation:drop .24s cubic-bezier(.3,.9,.4,1) both;}
+
+  /* ---------- 19 路棋盘的细节缩放 ---------- */
+  #boardWrap.b19 .stone.black::before{
+    box-shadow:
+      0 2px 4px rgba(60,50,35,.38),
+      0 1px 1px rgba(60,50,35,.30),
+      inset 0 1px 2px rgba(255,255,255,.18),
+      inset 0 -1px 3px rgba(0,0,0,.35);
+  }
+  #boardWrap.b19 .stone.white::before{
+    box-shadow:
+      0 2px 4px rgba(125,110,82,.30),
+      0 1px 1px rgba(125,110,82,.24),
+      inset 0 1px 2px rgba(255,255,255,.95),
+      inset 0 -1px 3px rgba(170,150,115,.20);
+  }
+  #boardWrap.b19 .stone.last::after{
+    width:5px;height:5px;margin:-2.5px 0 0 -2.5px;
+  }
+
+  /* ---------- 提示层 ---------- */
+  #hint{
+    position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+    background:rgba(253,250,242,.94);
+    color:#a89a7c;padding:18px 30px;border-radius:13px;
+    font-size:15px;letter-spacing:2px;line-height:1.8;text-align:center;
+    max-width:88%;
+    box-shadow:0 8px 24px rgba(150,135,105,.20),inset 0 0 0 1px rgba(200,186,155,.4);
+    pointer-events:none;z-index:20;transition:opacity .35s ease;
+  }
+  #hint.hide{opacity:0;}
+
+  /* ---------- 右上角切换按钮 / 右下角规则按钮 ---------- */
+  #sizeBtn{
+    position:fixed;right:26px;top:26px;z-index:40;
+    padding:11px 22px;border-radius:12px;font-weight:600;
+    background:#ebdfc5;border:1px solid #ded0b0;color:#6b5f45;
+    box-shadow:0 5px 16px rgba(150,135,105,.24);
+  }
+  #sizeBtn:hover{background:#e5d7b8;}
+
+  #rulesBtn{
+    position:fixed;right:26px;bottom:26px;z-index:40;
+    padding:11px 24px;border-radius:12px;font-weight:600;
+    background:#ebdfc5;border:1px solid #ded0b0;color:#6b5f45;
+    box-shadow:0 5px 16px rgba(150,135,105,.24);
+  }
+  #rulesBtn:hover{background:#e5d7b8;}
+
+  #modal{
+    position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;
+    background:rgba(70,60,45,.26);
+    transition:opacity .25s ease;
+  }
+  #modal.hide{opacity:0;pointer-events:none;}
+  #modalBox{
+    width:min(580px,88vw);max-height:82vh;overflow-y:auto;
+    background:linear-gradient(160deg,#fdfaf1,#f5eddc);
+    border-radius:16px;padding:26px 30px 30px;
+    box-shadow:0 22px 54px rgba(90,75,50,.30),inset 0 0 0 1px rgba(190,175,140,.5);
+    color:#6d634d;font-size:14px;line-height:1.85;
+    scrollbar-width:thin;scrollbar-color:#ddd0b6 transparent;
+  }
+  #modalBox::-webkit-scrollbar{width:6px;}
+  #modalBox::-webkit-scrollbar-thumb{background:#e2d8c1;border-radius:3px;}
+  #modalBox h3{margin:0 0 14px;font-size:19px;letter-spacing:3px;color:#8c7f64;font-weight:600;}
+  #modalBox h4{margin:18px 0 6px;font-size:14px;letter-spacing:1px;color:#9a8b6b;font-weight:600;}
+  #modalBox p{margin:6px 0;}
+  #modalBox ul{margin:6px 0;padding-left:20px;}
+  #modalBox li{margin:3px 0;}
+  #modalBox b{color:#8a7a58;}
+  #closeModal{
+    display:block;margin:22px auto 0;min-width:120px;
+    background:#ebdfc5;border-color:#ded0b0;color:#6b5f45;font-weight:600;
+  }
+</style>
+</head>
+<body>
+
+<div id="app">
+  <aside id="side">
+    <div class="top">
+      <div class="cap">用 时</div>
+      <div id="timer">00:00</div>
+      <div id="turnTag">未开始</div>
+      <div id="capTag">黑提 0 · 白提 0</div>
+      <button id="startBtn">开始游戏</button>
+    </div>
+    <div class="logbox">
+      <div class="cap">棋 谱</div>
+      <div id="log"></div>
+      <div class="btns">
+        <button id="undoBtn">悔 棋</button>
+        <button id="passBtn">停一手</button>
+      </div>
+    </div>
+  </aside>
+
+  <main id="boardWrap">
+    <svg id="boardSvg" viewBox="0 0 516 516" xmlns="http://www.w3.org/2000/svg"></svg>
+    <div id="layer"></div>
+    <div id="hint">点击「开始游戏」</div>
+  </main>
+</div>
+
+<button id="sizeBtn">切换 19 路</button>
+<button id="rulesBtn">规 则</button>
+
+<div id="modal" class="hide">
+  <div id="modalBox">
+    <h3>围 棋 规 则</h3>
+
+    <h4>一、棋盘与棋子</h4>
+    <p>本程序支持 <b>9 路棋盘</b>（9×9 共 81 个交叉点）与 <b>19 路标准棋盘</b>（19×19 共 361 个交叉点），可通过右上角按钮随时切换，切换后自动重新开局。</p>
+    <p>棋子下在<b>交叉点</b>上，而不是格子里。对局双方各执一色棋子，<b>黑方先行</b>，白方随后，双方轮流各下一子，落子后不得移动。</p>
+
+    <h4>二、气</h4>
+    <p>棋子上下左右紧邻的空交叉点称为该棋子的“<b>气</b>”。同色棋子直线相连构成一个整体（一块棋），<b>整块棋共用所有的气</b>。</p>
+    <p>位于边上的棋子气较少，位于角上的棋子气最少；一块棋若失去全部的气，即被提掉。</p>
+
+    <h4>三、提子</h4>
+    <p>当一方落子后，使对方某块棋的气变为 0，则该块棋的所有棋子被<b>立即提离棋盘</b>，成为对方的提子。</p>
+    <p>提子时<b>先提对方</b>，再检查自己，因此可以下在“自己本来没气”的地方，只要这一手能提掉对方棋子。</p>
+
+    <h4>四、禁着点（禁止自杀）</h4>
+    <p>落子后，如果自己这块棋<b>没有任何气</b>，且这一手也没有提掉对方任何棋子，则该点为<b>禁着点</b>，不能落子。</p>
+
+    <h4>五、打劫</h4>
+    <p>若一方提掉对方一子后，对方可以立即回提、从而还原成原局面，则称为“<b>劫</b>”。规则规定：<b>不能立即回提</b>，必须先在其他地方下一手（“找劫材”），待对方应手后才可回提。</p>
+    <p>本程序通过“新局面不得与上上一手局面完全相同”来判定并禁止立即回提。</p>
+
+    <h4>六、停一手与终局</h4>
+    <p>轮到走棋的一方可以选择“<b>停一手</b>”（Pass），表示本手不落子。当<b>双方连续各停一手</b>时，对局结束，进入数子判定胜负。</p>
+
+    <h4>七、胜负计算（数子法）</h4>
+    <ul>
+      <li>棋盘上<b>每个己方棋子计 1 目</b>。</li>
+      <li>被某一方完全包围的空点（该空点连通区域四周只挨着同一种颜色），<b>每个空点计 1 目</b>。</li>
+      <li>同时挨着黑白双方的空点属于<b>单官</b>，双方都不计。</li>
+      <li>本程序采用<b>黑贴 6.5 目</b>：白方最终得分为“白子＋白空＋6.5”，与黑方“黑子＋黑空”比较，多者获胜。</li>
+    </ul>
+
+    <h4>八、本程序操作说明</h4>
+    <ul>
+      <li>点击「开始游戏」后开始计时，此时才可落子；再次点击可重新开局。</li>
+      <li>在棋盘交叉点上点击即可落子，黑先白后自动轮换。</li>
+      <li>最后一手落子处会有一个小圆点标记，方便辨认。</li>
+      <li>右上角「切换 19 路 / 切换 9 路」按钮可在两种棋盘间切换，切换会重新开局。</li>
+      <li>左侧「棋谱」按顺序记录每一手（如 D4、F6，字母为列、数字为行，从下往上计数），停一手记为“停一手”。</li>
+      <li>「悔棋」可撤销上一步，棋谱与提子数同步回退。</li>
+      <li>「停一手」跳过自己的回合；双方连续停一手后自动终局数子。</li>
+      <li>右下角「规则」按钮随时可打开本说明。</li>
+    </ul>
+
+    <button id="closeModal">关 闭</button>
+  </div>
+</div>
+
+<script>
+(function(){
+  'use strict';
+
+  /* ================= 常量 ================= */
+  const EMPTY = 0, BLACK = 1, WHITE = 2;
+  const SIZE = 516;
+  const KOMI = 6.5;
+
+  let N = 9;                       // 当前路数：9 或 19
+  let CELL = 56, PAD = 34;
+
+  const px = c => PAD + c * CELL;
+  const py = r => PAD + r * CELL;
+
+  const boardWrap = document.getElementById('boardWrap');
+  const layer     = document.getElementById('layer');
+  const svg       = document.getElementById('boardSvg');
+  const logEl     = document.getElementById('log');
+  const timerEl   = document.getElementById('timer');
+  const turnEl    = document.getElementById('turnTag');
+  const capEl     = document.getElementById('capTag');
+  const hint      = document.getElementById('hint');
+  const startBtn  = document.getElementById('startBtn');
+  const undoBtn   = document.getElementById('undoBtn');
+  const passBtn   = document.getElementById('passBtn');
+  const sizeBtn   = document.getElementById('sizeBtn');
+
+  /* ================= 坐标与星位 ================= */
+  const FILE_ALL = 'ABCDEFGHJKLMNOPQRST';   // 跳过 I
+
+  function files() {
+    return FILE_ALL.slice(0, N).split('');
+  }
+
+  function coordName(r, c) {
+    return files()[c] + (N - r);
+  }
+
+  function starPoints() {
+    if (N === 9) {
+      return [[2,2],[2,6],[6,2],[6,6],[4,4]];
+    }
+    return [
+      [3,3],[3,9],[3,15],
+      [9,3],[9,9],[9,15],
+      [15,3],[15,9],[15,15]
+    ];
+  }
+
+  /* ================= 绘制棋盘 ================= */
+  function buildBoard() {
+    let s = '';
+    const lw = N === 9 ? 1.2 : 1.0;
+
+    for (let i = 0; i < N; i++) {
+      s += `<line x1="${px(0)}" y1="${py(i)}" x2="${px(N-1)}" y2="${py(i)}"
+              stroke="#bba983" stroke-width="${lw}" stroke-linecap="round"/>`;
+      s += `<line x1="${px(i)}" y1="${py(0)}" x2="${px(i)}" y2="${py(N-1)}"
+              stroke="#bba983" stroke-width="${lw}" stroke-linecap="round"/>`;
+    }
+
+    s += `<rect x="${px(0)}" y="${py(0)}" width="${(N-1)*CELL}" height="${(N-1)*CELL}"
+            fill="none" stroke="#a89371" stroke-width="${N === 9 ? 1.8 : 1.4}"/>`;
+
+    const sr = N === 9 ? 3.6 : 2.6;
+    starPoints().forEach(([r, c]) => {
+      s += `<circle cx="${px(c)}" cy="${py(r)}" r="${sr}" fill="#a89371"/>`;
+    });
+
+    svg.innerHTML = s;
+  }
+
+  /* ================= 状态 ================= */
+  const state = {
+    board: [],
+    turn: BLACK,
+    started: false,
+    over: false,
+    passes: 0,
+    capB: 0,
+    capW: 0,
+    startedAt: 0,
+    baseMs: 0
+  };
+
+  let stateStrs = [];
+  let snapshots = [];
+  let moves = [];
+  let timerId = null;
+
+  const stoneEls = new Map();      // "r,c" -> DOM
+
+  /* ================= 工具 ================= */
+  function emptyBoard() {
+    return Array.from({length: N}, () => Array(N).fill(EMPTY));
+  }
+
+  function boardStr(b) {
+    let s = '';
+    for (let r = 0; r < N; r++)
+      for (let c = 0; c < N; c++) s += b[r][c];
+    return s;
+  }
+
+  function neighbors(r, c) {
+    const out = [];
+    if (r > 0)     out.push([r - 1, c]);
+    if (r < N - 1) out.push([r + 1, c]);
+    if (c > 0)     out.push([r, c - 1]);
+    if (c < N - 1) out.push([r, c + 1]);
+    return out;
+  }
+
+  /* ================= 棋块与气 ================= */
+  function getGroup(b, r, c) {
+    const color = b[r][c];
+    const stones = [];
+    if (!color) return {stones, libs: 0};
+
+    const stack = [[r, c]];
+    const seen = new Set([r * N + c]);
+    const libs = new Set();
+
+    while (stack.length) {
+      const [rr, cc] = stack.pop();
+      stones.push([rr, cc]);
+      for (const [nr, nc] of neighbors(rr, cc)) {
+        const v = b[nr][nc];
+        if (v === EMPTY) {
+          libs.add(nr * N + nc);
+        } else if (v === color && !seen.has(nr * N + nc)) {
+          seen.add(nr * N + nc);
+          stack.push([nr, nc]);
+        }
+      }
+    }
+    return {stones, libs: libs.size};
+  }
+
+  /* ================= 模拟落子 ================= */
+  function tryMove(b, r, c, color) {
+    if (b[r][c] !== EMPTY) return null;
+
+    const nb = b.map(row => row.slice());
+    nb[r][c] = color;
+
+    const opp = color === BLACK ? WHITE : BLACK;
+    let captured = 0;
+    const taken = [];
+
+    for (const [nr, nc] of neighbors(r, c)) {
+      if (nb[nr][nc] !== opp) continue;
+      const g = getGroup(nb, nr, nc);
+      if (g.libs === 0) {
+        for (const [sr, sc] of g.stones) {
+          nb[sr][sc] = EMPTY;
+          taken.push([sr, sc]);
+        }
+        captured += g.stones.length;
+      }
+    }
+
+    // 禁止自杀
+    const own = getGroup(nb, r, c);
+    if (own.libs === 0) return null;
+
+    return {board: nb, captured, taken};
+  }
+
+  /* ================= 数子 ================= */
+  function scoreBoard(b) {
+    let black = 0, white = 0, neutral = 0;
+
+    for (let r = 0; r < N; r++)
+      for (let c = 0; c < N; c++) {
+        if (b[r][c] === BLACK) black++;
+        else if (b[r][c] === WHITE) white++;
+      }
+
+    const visited = Array.from({length: N}, () => Array(N).fill(false));
+
+    for (let r = 0; r < N; r++) {
+      for (let c = 0; c < N; c++) {
+        if (b[r][c] !== EMPTY || visited[r][c]) continue;
+
+        const stack = [[r, c]];
+        visited[r][c] = true;
+        let count = 0;
+        const borders = new Set();
+
+        while (stack.length) {
+          const [rr, cc] = stack.pop();
+          count++;
+          for (const [nr, nc] of neighbors(rr, cc)) {
+            const v = b[nr][nc];
+            if (v === EMPTY) {
+              if (!visited[nr][nc]) {
+                visited[nr][nc] = true;
+                stack.push([nr, nc]);
+              }
+            } else {
+              borders.add(v);
+            }
+          }
+        }
+
+        if (borders.size === 1 && borders.has(BLACK)) black += count;
+        else if (borders.size === 1 && borders.has(WHITE)) white += count;
+        else neutral += count;
+      }
+    }
+    return {black, white, neutral};
+  }
+
+  /* ================= 渲染 ================= */
+  function render() {
+    const stoneSize = N === 9 ? 50 : 23;
+
+    for (let r = 0; r < N; r++) {
+      for (let c = 0; c < N; c++) {
+        const v = state.board[r][c];
+        const key = r + ',' + c;
+        const el = stoneEls.get(key);
+
+        if (v === EMPTY) {
+          if (el) {
+            stoneEls.delete(key);
+            el.classList.add('gone');
+            setTimeout(() => el.remove(), 320);
+          }
+          continue;
+        }
+
+        if (el) {
+          el.classList.toggle('black', v === BLACK);
+          el.classList.toggle('white', v === WHITE);
+        } else {
+          const d = document.createElement('div');
+          d.className = 'stone ' + (v === BLACK ? 'black' : 'white') + ' spawn';
+          d.style.width  = stoneSize + 'px';
+          d.style.height = stoneSize + 'px';
+          d.style.marginLeft = (-stoneSize / 2) + 'px';
+          d.style.marginTop  = (-stoneSize / 2) + 'px';
+          d.style.left = px(c) + 'px';
+          d.style.top  = py(r) + 'px';
+          layer.appendChild(d);
+          stoneEls.set(key, d);
+          requestAnimationFrame(() => d.classList.remove('spawn'));
+        }
+      }
+    }
+
+    // 最后一手标记
+    document.querySelectorAll('.stone.last').forEach(e => e.classList.remove('last'));
+    const last = moves.length ? moves[moves.length - 1] : null;
+    if (last && !last.pass) {
+      const el = stoneEls.get(last.r + ',' + last.c);
+      if (el) el.classList.add('last');
+    }
+  }
+
+  /* ================= 棋谱 ================= */
+  function updateLog() {
+    logEl.innerHTML = '';
+    moves.forEach((m, i) => {
+      const line = document.createElement('div');
+      line.className = 'ln';
+
+      const n = document.createElement('span');
+      n.className = 'mvno';
+      n.textContent = (i + 1) + '.';
+
+      const s = document.createElement('span');
+      s.className = m.color === BLACK ? 'bk' : 'wh';
+      s.textContent = (m.color === BLACK ? '黑 ' : '白 ') +
+                      (m.pass ? '停一手' : coordName(m.r, m.c));
+
+      line.appendChild(n);
+      line.appendChild(s);
+      logEl.appendChild(line);
+    });
+    logEl.scrollTop = logEl.scrollHeight;
+  }
+
+  function updateCaps() {
+    capEl.textContent = `黑提 ${state.capB} · 白提 ${state.capW}`;
+  }
+
+  function updateStatus() {
+    if (!state.started) { turnEl.textContent = '未开始'; return; }
+    if (state.over) return;
+    turnEl.textContent = state.turn === BLACK ? '黑方走棋' : '白方走棋';
+  }
+
+  /* ================= 快照 / 悔棋 ================= */
+  function pushSnapshot() {
+    snapshots.push({
+      board: state.board.map(row => row.slice()),
+      turn: state.turn,
+      passes: state.passes,
+      capB: state.capB,
+      capW: state.capW,
+      stateStrs: stateStrs.slice(),
+      moveCount: moves.length
+    });
+  }
+
+  function undo() {
+    if (!snapshots.length) return;
+
+    const s = snapshots.pop();
+    state.board  = s.board;
+    state.turn   = s.turn;
+    state.passes = s.passes;
+    state.capB   = s.capB;
+    state.capW   = s.capW;
+    stateStrs    = s.stateStrs;
+    moves.length = s.moveCount;
+    state.over   = false;
+
+    hint.classList.add('hide');
+
+    render();
+    updateLog();
+    updateCaps();
+    updateStatus();
+  }
+
+  /* ================= 落子 ================= */
+  function onPoint(r, c) {
+    if (!state.started || state.over) return;
+    if (state.board[r][c] !== EMPTY) return;
+
+    const res = tryMove(state.board, r, c, state.turn);
+    if (!res) return;    // 禁着点
+
+    const newStr = boardStr(res.board);
+
+    // 打劫：新局面不得与上上一手局面相同
+    if (stateStrs.length >= 2 && newStr === stateStrs[stateStrs.length - 2]) return;
+
+    pushSnapshot();
+
+    state.board = res.board;
+    if (state.turn === BLACK) state.capB += res.captured;
+    else                      state.capW += res.captured;
+
+    stateStrs.push(newStr);
+    state.passes = 0;
+
+    moves.push({color: state.turn, r, c, captured: res.captured});
+    state.turn = state.turn === BLACK ? WHITE : BLACK;
+
+    render();
+    updateLog();
+    updateCaps();
+    updateStatus();
+  }
+
+  /* ================= 停一手 ================= */
+  function passTurn() {
+    if (!state.started || state.over) return;
+
+    pushSnapshot();
+
+    moves.push({color: state.turn, pass: true});
+    state.passes++;
+    state.turn = state.turn === BLACK ? WHITE : BLACK;
+
+    render();
+    updateLog();
+    updateCaps();
+
+    if (state.passes >= 2) {
+      endGame();
+    } else {
+      updateStatus();
+    }
+  }
+
+  /* ================= 终局 ================= */
+  function endGame() {
+    state.over = true;
+    stopTimer();
+
+    const s = scoreBoard(state.board);
+    const blackScore = s.black;
+    const whiteScore = s.white + KOMI;
+
+    let result;
+    if (Math.abs(blackScore - whiteScore) < 1e-9) {
+      result = '��棋';
+    } else if (blackScore > whiteScore) {
+      result = '黑方胜 ' + (blackScore - whiteScore).toFixed(1) + ' 目';
+    } else {
+      result = '白方胜 ' + (whiteScore - blackScore).toFixed(1) + ' 目';
+    }
+
+    turnEl.textContent = result;
+
+    hint.innerHTML =
+      '终局<br>' +
+      `黑 ${blackScore} 目　·　白 ${s.white} 目 + 贴目 ${KOMI} = ${whiteScore} 目<br>` +
+      `<b>${result}</b>`;
+    hint.classList.remove('hide');
+  }
+
+  /* ================= 点击处��� ================= */
+  boardWrap.addEventListener('click', e => {
+    const rect = boardWrap.getBoundingClientRect();
+    const k = rect.width / SIZE;
+    const x = (e.clientX - rect.left) / k;
+    const y = (e.clientY - rect.top) / k;
+
+    const c = Math.round((x - PAD) / CELL);
+    const r = Math.round((y - PAD) / CELL);
+    if (r < 0 || r >= N || c < 0 || c >= N) return;
+
+    const dx = x - px(c), dy = y - py(r);
+    if (dx * dx + dy * dy > (CELL * 0.62) * (CELL * 0.62)) return;
+
+    onPoint(r, c);
+  });
+
+  /* ================= 计时器 ================= */
+  function fmt(ms) {
+    const t = Math.floor(ms / 1000);
+    return String(Math.floor(t / 60)).padStart(2, '0') + ':' +
+           String(t % 60).padStart(2, '0');
+  }
+
+  function tick() {
+    timerEl.textContent = fmt(state.baseMs + (Date.now() - state.startedAt));
+  }
+
+  function stopTimer() {
+    if (timerId) {
+      state.baseMs += Date.now() - state.startedAt;
+      clearInterval(timerId);
+      timerId = null;
+      timerEl.textContent = fmt(state.baseMs);
+    }
+  }
+
+  /* ================= 开始 / 重开 ================= */
+  function resetGame(autoStart) {
+    stoneEls.forEach(el => el.remove());
+    stoneEls.clear();
+
+    state.board   = emptyBoard();
+    state.turn    = BLACK;
+    state.started = !!autoStart;
+    state.over    = false;
+    state.passes  = 0;
+    state.capB    = 0;
+    state.capW    = 0;
+    state.baseMs  = 0;
+
+    stateStrs = [boardStr(state.board)];
+    snapshots = [];
+    moves = [];
+
+    logEl.innerHTML = '';
+    timerEl.textContent = '00:00';
+    clearInterval(timerId);
+    timerId = null;
+
+    if (autoStart) {
+      state.startedAt = Date.now();
+      timerId = setInterval(tick, 200);
+      hint.classList.add('hide');
+      startBtn.textContent = '重新开始';
+      turnEl.textContent = '黑方走棋';
+    } else {
+      hint.textContent = '点击「开始游戏」';
+      hint.classList.remove('hide');
+      startBtn.textContent = '开始游戏';
+      turnEl.textContent = '未开始';
+    }
+
+    updateCaps();
+    render();
+  }
+
+  /* ================= 棋盘尺寸切换 ================= */
+  function setSize(n) {
+    N = n;
+    if (N === 9) { PAD = 34; CELL = 56; }
+    else         { PAD = 24; CELL = 26; }
+
+    boardWrap.classList.toggle('b19', N === 19);
+    sizeBtn.textContent = N === 9 ? '切换 19 路' : '切换 9 路';
+
+    buildBoard();
+    resetGame(false);
+  }
+
+  /* ================= 事件绑定 ================= */
+  startBtn.addEventListener('click', () => resetGame(true));
+  undoBtn.addEventListener('click', undo);
+  passBtn.addEventListener('click', passTurn);
+  sizeBtn.addEventListener('click', () => setSize(N === 9 ? 19 : 9));
+
+  const modal = document.getElementById('modal');
+  document.getElementById('rulesBtn').addEventListener('click', () => {
+    modal.classList.remove('hide');
+  });
+  document.getElementById('closeModal').addEventListener('click', () => {
+    modal.classList.add('hide');
+  });
+  modal.addEventListener('click', e => {
+    if (e.target === modal) modal.classList.add('hide');
+  });
+
+  /* ================= 自适应缩放 ================= */
+  function fit() {
+    const app = document.getElementById('app');
+    const w = 236 + 22 + SIZE;
+    const h = SIZE;
+    const k = Math.min(1,
+      (window.innerWidth  - 60) / w,
+      (window.innerHeight - 60) / h
+    );
+    app.style.transform = 'scale(' + Math.max(0.42, k) + ')';
+  }
+  window.addEventListener('resize', fit);
+
+  /* ================= 启动 ================= */
+  setSize(9);
+  fit();
+})();
+</script>
+</body>
+</html>
