@@ -15,6 +15,15 @@ window.SITE_DATA = {
     description: "按分类整理的公开仓库与项目索引。",
   },
 
+  /* 小说书架：页面运行时从 PersonalFiction 仓库读取 BooksList/List<yyyyMM>.json */
+  books: {
+    owner: "LiueCreater",
+    repo: "PersonalFiction",
+    branch: "main",
+    booksDir: "BooksList",
+    startMonth: "2026-12",
+  },
+
   /* 分类顺序即页面展示顺序 */
   categories: [
     {
