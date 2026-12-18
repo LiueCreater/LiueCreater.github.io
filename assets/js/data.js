@@ -182,4 +182,121 @@ window.SITE_DATA = {
       homepage: "https://liuecreater.github.io/",
     },
   ],
+
+  /*
+   * 小游戏与桌游工具
+   * ------------------------------------------------------------
+   * 新增小游戏：把 HTML 放到 minigames/ 下，然后在 items 中追加：
+   * { id, name, en, group, href, icon, summary, tags }
+   * 新增分组：在 groups 中追加 { id, name, en, description }，
+   *           并在 assets/css/minigames.css 里为 [data-group="你的分组"] 添加配色。
+   */
+  minigames: {
+    groups: [
+      {
+        id: "games",
+        name: "小游戏",
+        en: "Mini Games",
+        description: "打开浏览器就能玩的纯前端棋类与数字小游戏。",
+      },
+      {
+        id: "tools",
+        name: "桌游工具",
+        en: "Tabletop Tools",
+        description: "线下桌游、跑团与聚会时用得上的辅助工具。",
+      },
+    ],
+    items: [
+      {
+        id: "chinesechess",
+        name: "中国象棋",
+        en: "Chinese Chess",
+        group: "games",
+        href: "minigames/games/chinesechess.html",
+        icon: "chess",
+        summary: "完整规则的中国象棋对弈，支持合法走法校验、将军与将死判定，并带对局计时。",
+        tags: ["棋类", "双人"],
+      },
+      {
+        id: "internationalchess",
+        name: "国际象棋",
+        en: "International Chess",
+        group: "games",
+        href: "minigames/games/internationalchess.html",
+        icon: "chess",
+        summary: "8×8 棋盘的国际象棋，支持王车易位、吃过路兵、兵升变等规则与将军判定。",
+        tags: ["棋类", "双人"],
+      },
+      {
+        id: "games_gomoku",
+        name: "五子棋",
+        en: "Gomoku",
+        group: "games",
+        href: "minigames/games/games_gomoku.html",
+        icon: "stones",
+        summary: "15×15 木质棋盘，支持悔棋、连子提示，以及可无限延伸的扩展棋盘模式。",
+        tags: ["棋类", "双人"],
+      },
+      {
+        id: "games_go",
+        name: "围棋",
+        en: "Go",
+        group: "games",
+        href: "minigames/games/games_go.html",
+        icon: "stones",
+        summary: "支持 9 路 / 19 路棋盘切换，含提子、禁着点与打劫规则的完整判定。",
+        tags: ["棋类", "双人"],
+      },
+      {
+        id: "checkers",
+        name: "跳棋",
+        en: "Chinese Checkers",
+        group: "games",
+        href: "minigames/games/checkers.html",
+        icon: "checkers",
+        summary: "六角棋盘跳棋，支持 2 / 3 / 4 / 6 人对局，可单步、连跳并自动计时。",
+        tags: ["棋类", "多人"],
+      },
+      {
+        id: "2048",
+        name: "合成 2048",
+        en: "2048",
+        group: "games",
+        href: "minigames/games/2048.html",
+        icon: "grid",
+        summary: "合并相同数字方块冲击 2048，支持方向键 / WASD 操作并保存最高分。",
+        tags: ["数字", "单人"],
+      },
+      {
+        id: "langrensha",
+        name: "狼人杀记录板",
+        en: "Werewolf Board",
+        group: "tools",
+        href: "minigames/gametools/langrensha-demo0.3.2.html",
+        icon: "cards",
+        summary: "狼人杀发牌机与法官记录板，覆盖夜间流程、警长竞选与多种角色技能结算。",
+        tags: ["桌游", "多人"],
+      },
+      {
+        id: "dice",
+        name: "多面骰",
+        en: "Polyhedral Dice",
+        group: "tools",
+        href: "minigames/gametools/dice.html",
+        icon: "dice",
+        summary: "2–50 面骰子投掷动画，自动统计各点数出现次数与总投掷次数。",
+        tags: ["骰子", "工具"],
+      },
+      {
+        id: "pointrecord",
+        name: "计分板",
+        en: "Score Board",
+        group: "tools",
+        href: "minigames/gametools/pointrecodedemo1.html",
+        icon: "chart",
+        summary: "可自定义玩家与计分项，自动计算总分并以条形图对比，支持深浅配色。",
+        tags: ["计分", "工具"],
+      },
+    ],
+  },
 };
