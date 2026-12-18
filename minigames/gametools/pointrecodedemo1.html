@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>计分板</title>
+<style>
+  :root {
+    --bg: #f5f1e8;
+    --card: #fffdf8;
+    --text: #1b1b1b;
+    --muted: #8a8378;
+    --line: #e4ddd0;
+    --accent: #1b1b1b;
+    --accent-text: #f5f1e8;
+    --bar-track: #efe9dd;
+    --bar-fill: #1b1b1b;
+  }
+
+  body.dark {
+    --bg: #0f0f0f;
+    --card: #171717;
+    --text: #f0efec;
+    --muted: #808080;
+    --line: #2a2a2a;
+    --accent: #f0efec;
+    --accent-text: #0f0f0f;
+    --bar-track: #232323;
+    --bar-fill: #f0efec;
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body { height: 100%; }
+
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+                 "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    -webkit-font-smoothing: antialiased;
+    transition: background-color .4s ease, color .4s ease;
+  }
+
+  .wrap {
+    max-width: 980px;
+    margin: 0 auto;
+    padding: 36px 20px 80px;
+  }
+
+  header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 26px;
+  }
+
+  h1 {
+    font-size: 19px;
+    font-weight: 600;
+    letter-spacing: .04em;
+    margin: 0 auto 0 0;
+  }
+
+  .btn {
+    border: 1px solid var(--line);
+    background: var(--card);
+    color: var(--text);
+    padding: 8px 15px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-family: inherit;
+    cursor: pointer;
+    transition: background-color .25s ease, color .25s ease,
+                border-color .25s ease, transform .15s ease;
+  }
+
+  .btn:hover {
+    background: var(--accent);
+    color: var(--accent-text);
+    border-color: var(--accent);
+  }
+
+  .btn:active { transform: scale(.95); }
+
+  .btn.icon {
+    width: 38px;
+    padding: 8px 0;
+    font-size: 15px;
+    line-height: 1;
+  }
+
+  .board {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(258px, 1fr));
+    gap: 18px;
+  }
+
+  /* ---------- 玩家卡片 ---------- */
+  .player {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    padding: 18px 18px 20px;
+    animation: enter .38s cubic-bezier(.22,.61,.36,1) both;
+    transition: background-color .4s ease, border-color .4s ease;
+  }
+
+  @keyframes enter {
+    from { opacity: 0; transform: translateY(12px) scale(.97); }
+    to   { opacity: 1; transform: none; }
+  }
+
+  .player-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+
+  .player-name {
+    border: none;
+    background: none;
+    padding: 0;
+    color: var(--text);
+    font-family: inherit;
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: .01em;
+    cursor: pointer;
+    transition: color .25s ease, opacity .2s ease;
+  }
+
+  .player-name:hover { opacity: .6; }
+
+  .player-total {
+    font-size: 12px;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    transition: color .25s ease;
+  }
+
+  /* ---------- 记分项行 ---------- */
+  .rows { display: flex; flex-direction: column; }
+
+  .row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 0;
+  }
+
+  .row + .row {
+    border-top: 1px solid var(--line);
+    transition: border-color .4s ease;
+  }
+
+  .step {
+    flex: 0 0 auto;
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    border: 1px solid var(--line);
+    background: transparent;
+    color: var(--text);
+    font-size: 18px;
+    line-height: 1;
+    font-family: inherit;
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+    transition: background-color .22s ease, color .22s ease,
+                border-color .22s ease, transform .12s ease;
+  }
+
+  .step:hover {
+    background: var(--accent);
+    color: var(--accent-text);
+    border-color: var(--accent);
+  }
+
+  .step:active { transform: scale(.88); }
+
+  .row-mid {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1px;
+  }
+
+  .row-label {
+    font-size: 10.5px;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    color: var(--muted);
+    cursor: pointer;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    transition: color .25s ease;
+  }
+
+  .row-label:hover { color: var(--text); }
+
+  .row-score {
+    font-size: 22px;
+    font-weight: 600;
+    line-height: 1.15;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .row-score.pop { animation: pop .3s ease; }
+
+  @keyframes pop {
+    0%   { transform: scale(1); }
+    45%  { transform: scale(1.22); }
+    100% { transform: scale(1); }
+  }
+
+  /* ---------- 条形图 ---------- */
+  .bars {
+    margin-top: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .bar-row {
+    display: grid;
+    grid-template-columns: 60px 1fr 32px;
+    align-items: center;
+    gap: 9px;
+    font-size: 10.5px;
+    color: var(--muted);
+  }
+
+  .bar-label {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    letter-spacing: .04em;
+  }
+
+  .bar-track {
+    height: 7px;
+    border-radius: 999px;
+    background: var(--bar-track);
+    overflow: hidden;
+    transition: background-color .4s ease;
+  }
+
+  .bar-fill {
+    height: 100%;
+    width: 0%;
+    border-radius: 999px;
+    background: var(--bar-fill);
+    transition: width .5s cubic-bezier(.22,.61,.36,1),
+                background-color .4s ease;
+  }
+
+  .bar-val {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    color: var(--text);
+    font-weight: 500;
+    transition: color .25s ease;
+  }
+
+  @media (max-width: 420px) {
+    .wrap { padding: 24px 14px 60px; }
+    .bar-row { grid-template-columns: 48px 1fr 28px; }
+  }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <h1>计分板</h1>
+      <button class="btn" id="addPlayer">＋ 玩家</button>
+      <button class="btn" id="addItem">＋ 计分项</button>
+      <button class="btn icon" id="themeBtn" title="切换黑白配色">◐</button>
+    </header>
+    
+    <div class="board" id="board"></div>
+  </div>
+
+<script>
+  /* ===================== 数据 ===================== */
+  const state = {
+    items: [
+      { id: 'i1', name: '得分' }
+    ],
+    players: [
+      { id: 'p1', name: 'Player 1', scores: { i1: 0 } },
+      { id: 'p2', name: 'Player 2', scores: { i1: 0 } }
+    ]
+  };
+
+  let uid = 2;
+  const board = document.getElementById('board');
+  const refs = new Map(); // playerId -> 元素引用
+
+  /* ===================== 构建玩家卡片 ===================== */
+  function buildPlayer(player) {
+    const root = document.createElement('div');
+    root.className = 'player';
+
+    const head = document.createElement('div');
+    head.className = 'player-head';
+
+    const nameEl = document.createElement('button');
+    nameEl.className = 'player-name';
+    nameEl.textContent = player.name;
+    nameEl.title = '点击修改玩家名称';
+    nameEl.addEventListener('click', () => {
+      const v = prompt('玩家名称', player.name);
+      if (v && v.trim()) {
+        player.name = v.trim();
+        nameEl.textContent = player.name;
+      }
+    });
+
+    const totalEl = document.createElement('span');
+    totalEl.className = 'player-total';
+
+    head.append(nameEl, totalEl);
+
+    const rows = document.createElement('div');
+    rows.className = 'rows';
+
+    const bars = document.createElement('div');
+    bars.className = 'bars';
+
+    root.append(head, rows, bars);
+
+    const r = { root, totalEl, rows, bars, rowEls: new Map(), barEls: new Map() };
+    refs.set(player.id, r);
+
+    state.items.forEach(item => addItemToPlayer(r, player, item));
+    return root;
+  }
+
+  /* ============ 在某个玩家下添加一个记分项（行 + 条形） ============ */
+  function addItemToPlayer(r, player, item) {
+    /* --- 记分行 --- */
+    const row = document.createElement('div');
+    row.className = 'row';
+
+    const minus = document.createElement('button');
+    minus.className = 'step';
+    minus.textContent = '−';
+    minus.title = '减 1';
+    minus.setAttribute('aria-label', '减分');
+
+    const mid = document.createElement('div');
+    mid.className = 'row-mid';
+
+    const label = document.createElement('span');
+    label.className = 'row-label';
+    label.textContent = item.name;
+    label.title = '点击修改计分项名称';
+    label.addEventListener('click', () => renameItem(item));
+
+    const score = document.createElement('span');
+    score.className = 'row-score';
+    score.textContent = player.scores[item.id] ?? 0;
+
+    mid.append(label, score);
+
+    const plus = document.createElement('button');
+    plus.className = 'step';
+    plus.textContent = '+';
+    plus.title = '加 1';
+    plus.setAttribute('aria-label', '加分');
+
+    minus.addEventListener('click', () => bump(player, item, -1, score));
+    plus.addEventListener('click', () => bump(player, item, 1, score));
+
+    row.append(minus, mid, plus);
+    r.rows.appendChild(row);
+
+    /* --- 条形图 --- */
+    const barRow = document.createElement('div');
+    barRow.className = 'bar-row';
+
+    const barLabel = document.createElement('span');
+    barLabel.className = 'bar-label';
+    barLabel.textContent = item.name;
+
+    const track = document.createElement('div');
+    track.className = 'bar-track';
+
+    const fill = document.createElement('div');
+    fill.className = 'bar-fill';
+    track.appendChild(fill);
+
+    const val = document.createElement('span');
+    val.className = 'bar-val';
+    val.textContent = player.scores[item.id] ?? 0;
+
+    barRow.append(barLabel, track, val);
+    r.bars.appendChild(barRow);
+
+    r.rowEls.set(item.id, { row, score, label });
+    r.barEls.set(item.id, { barRow, fill, val, barLabel });
+  }
+
+  /* ===================== 加减分 ===================== */
+  function bump(player, item, delta, scoreEl) {
+    player.scores[item.id] = (player.scores[item.id] ?? 0) + delta;
+    scoreEl.textContent = player.scores[item.id];
+
+    scoreEl.classList.remove('pop');
+    void scoreEl.offsetWidth; // 强制重排以重播动画
+    scoreEl.classList.add('pop');
+
+    updateAll();
+  }
+
+  /* ===================== 统一刷新条形图 / 总分 ===================== */
+  function updateAll() {
+    // 每个计分项在所有玩家中的最高分（作为 100% 基准）
+    const maxes = {};
+    state.items.forEach(item => {
+      let m = 0;
+      state.players.forEach(p => {
+        m = Math.max(m, p.scores[item.id] || 0);
+      });
+      maxes[item.id] = m;
+    });
+
+    state.players.forEach(player => {
+      const r = refs.get(player.id);
+      if (!r) return;
+
+      let total = 0;
+      state.items.forEach(item => {
+        const v = player.scores[item.id] || 0;
+        total += v;
+
+        const b = r.barEls.get(item.id);
+        if (!b) return;
+
+        const m = maxes[item.id];
+        const pct = m > 0 ? (Math.max(0, v) / m) * 100 : 0;
+        b.fill.style.width = pct + '%';
+        b.val.textContent = v;
+      });
+
+      r.totalEl.textContent = '总分 ' + total;
+    });
+  }
+
+  /* ===================== 重命名计分项 ===================== */
+  function renameItem(item) {
+    const v = prompt('计分项名称', item.name);
+    if (!v || !v.trim()) return;
+    item.name = v.trim();
+
+    refs.forEach(r => {
+      const row = r.rowEls.get(item.id);
+      if (row) row.label.textContent = item.name;
+      const bar = r.barEls.get(item.id);
+      if (bar) bar.barLabel.textContent = item.name;
+    });
+  }
+
+  /* ===================== 新增玩家 ===================== */
+  document.getElementById('addPlayer').addEventListener('click', () => {
+    const id = 'p' + (++uid);
+    const player = {
+      id,
+      name: 'Player ' + (state.players.length + 1),
+      scores: {}
+    };
+    state.items.forEach(it => { player.scores[it.id] = 0; });
+
+    state.players.push(player);
+    board.appendChild(buildPlayer(player));
+    updateAll();
+  });
+
+  /* ===================== 新增计分项 ===================== */
+  document.getElementById('addItem').addEventListener('click', () => {
+    const id = 'i' + (++uid);
+    const item = { id, name: '计分项 ' + (state.items.length + 1) };
+    state.items.push(item);
+
+    state.players.forEach(player => {
+      player.scores[id] = 0;
+      const r = refs.get(player.id);
+      if (r) addItemToPlayer(r, player, item);
+    });
+
+    updateAll();
+  });
+
+  /* ===================== 主题切换 ===================== */
+  const themeBtn = document.getElementById('themeBtn');
+  themeBtn.addEventListener('click', () => {
+    const dark = document.body.classList.toggle('dark');
+    themeBtn.textContent = dark ? '☀' : '◐';
+  });
+
+  /* ===================== 初始化 ===================== */
+  state.players.forEach(p => board.appendChild(buildPlayer(p)));
+  updateAll();
+</script>
+</body>
+</html>

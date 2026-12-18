@@ -1,0 +1,579 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>多面骰 · Dice</title>
+<style>
+  :root {
+    --bg: #f4f0e7;
+    --surface: #fffdf8;
+    --text: #16140f;
+    --muted: #a09a8c;
+    --line: rgba(22, 20, 15, 0.08);
+    --track: rgba(22, 20, 15, 0.06);
+    --gloss: rgba(255, 255, 255, 0.8);
+    --shadow: 0 24px 48px -24px rgba(40, 34, 20, 0.42), 0 2px 10px rgba(40, 34, 20, 0.05);
+  }
+
+  html.dark {
+    --bg: #0d0d0d;
+    --surface: #191919;
+    --text: #f4f0e7;
+    --muted: #6b665c;
+    --line: rgba(244, 240, 231, 0.1);
+    --track: rgba(244, 240, 231, 0.07);
+    --gloss: rgba(255, 255, 255, 0.05);
+    --shadow: 0 24px 48px -24px rgba(0, 0, 0, 0.9), 0 2px 10px rgba(0, 0, 0, 0.45);
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+      "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 48px 24px;
+    -webkit-font-smoothing: antialiased;
+    transition: background-color .45s ease, color .45s ease;
+  }
+
+  .app {
+    display: flex;
+    align-items: center;
+    gap: 64px;
+  }
+
+  /* ---------- 骰子区 ---------- */
+  .stage {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 30px;
+    perspective: 1100px;
+  }
+
+  .dice-shell {
+    transform: scale(1);
+    will-change: transform;
+  }
+
+  .dice {
+    --size: 220px;
+    width: var(--size);
+    height: var(--size);
+    font-size: var(--size);
+    border-radius: calc(var(--size) * 0.15);
+    background: var(--surface);
+    border: 1px solid var(--line);
+    box-shadow: var(--shadow);
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+    position: relative;
+    overflow: hidden;
+    transform-style: preserve-3d;
+    will-change: transform;
+    transition: box-shadow .45s ease, background-color .45s ease, border-color .45s ease;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .dice::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(circle at 28% 22%, var(--gloss), transparent 62%);
+    pointer-events: none;
+    transition: background .45s ease;
+  }
+
+  .dice:focus-visible {
+    outline: 2px solid var(--text);
+    outline-offset: 6px;
+  }
+
+  .face {
+    width: 100%;
+    height: 100%;
+    display: grid;
+    place-items: center;
+  }
+
+  /* 点数布局 */
+  .pips {
+    width: 100%;
+    height: 100%;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    grid-template-rows: repeat(3, 1fr);
+    padding: 14%;
+  }
+  .pips i { display: grid; place-items: center; }
+  .pips i.on::after {
+    content: "";
+    width: 62%;
+    aspect-ratio: 1 / 1;
+    border-radius: 50%;
+    background: var(--text);
+    transition: background-color .45s ease;
+  }
+
+  /* 数字显示 */
+  .num {
+    font-size: 0.40em;
+    font-weight: 300;
+    line-height: 1;
+    letter-spacing: -0.03em;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .hint {
+    margin: 0;
+    font-size: 13px;
+    letter-spacing: .08em;
+    color: var(--muted);
+    transition: color .45s ease;
+  }
+
+  /* ---------- 计分板 ---------- */
+  .panel {
+    width: 286px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 24px;
+    padding: 22px 20px;
+    box-shadow: var(--shadow);
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    transition: background-color .45s ease, border-color .45s ease, box-shadow .45s ease;
+  }
+
+  .field {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .field label {
+    font-size: 13px;
+    color: var(--muted);
+    letter-spacing: .04em;
+    transition: color .45s ease;
+  }
+
+  .stepper {
+    display: flex;
+    align-items: center;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    overflow: hidden;
+    background: var(--bg);
+    transition: background-color .45s ease, border-color .45s ease;
+  }
+  .stepper button {
+    width: 34px;
+    height: 34px;
+    border: 0;
+    background: none;
+    color: var(--text);
+    font-size: 17px;
+    line-height: 1;
+    cursor: pointer;
+    font-family: inherit;
+    transition: background-color .2s ease, color .45s ease;
+  }
+  .stepper button:hover { background: var(--track); }
+  .stepper button:active { transform: scale(0.94); }
+
+  .stepper input {
+    width: 46px;
+    height: 34px;
+    border: 0;
+    background: transparent;
+    color: var(--text);
+    text-align: center;
+    font-size: 14px;
+    font-family: inherit;
+    font-variant-numeric: tabular-nums;
+    outline: none;
+    -moz-appearance: textfield;
+    transition: color .45s ease;
+  }
+  .stepper input::-webkit-outer-spin-button,
+  .stepper input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+
+  .divider {
+    height: 1px;
+    background: var(--line);
+    transition: background-color .45s ease;
+  }
+
+  .stats-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    font-size: 12px;
+    color: var(--muted);
+    letter-spacing: .06em;
+    transition: color .45s ease;
+  }
+
+  .stats {
+    display: flex;
+    flex-direction: column;
+    max-height: 322px;
+    overflow-y: auto;
+    padding-right: 4px;
+    margin-right: -4px;
+    scrollbar-width: thin;
+  }
+  .stats::-webkit-scrollbar { width: 4px; }
+  .stats::-webkit-scrollbar-thumb {
+    background: var(--line);
+    border-radius: 2px;
+  }
+
+  .stat-row {
+    display: grid;
+    grid-template-columns: 24px 1fr 30px;
+    align-items: center;
+    gap: 10px;
+    padding: 5px 0;
+    font-size: 13px;
+    border-radius: 8px;
+  }
+
+  .stat-label {
+    text-align: right;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+    transition: color .45s ease;
+  }
+
+  .stat-bar {
+    height: 6px;
+    border-radius: 3px;
+    background: var(--track);
+    overflow: hidden;
+    transition: background-color .45s ease;
+  }
+
+  .stat-fill {
+    display: block;
+    height: 100%;
+    width: 0%;
+    border-radius: 3px;
+    background: var(--muted);
+    transition: width .5s cubic-bezier(.25, .9, .3, 1), background-color .3s ease;
+  }
+
+  .stat-count {
+    text-align: right;
+    font-size: 12px;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+    transition: color .3s ease;
+  }
+
+  .stat-row.is-max .stat-fill { background: var(--text); }
+  .stat-row.is-max .stat-count,
+  .stat-row.is-max .stat-label { color: var(--text); }
+
+  .stat-row.bump { animation: bump .38s ease; }
+  @keyframes bump {
+    0%   { background: var(--track); }
+    100% { background: transparent; }
+  }
+
+  .reset {
+    border: 1px solid var(--line);
+    background: transparent;
+    color: var(--muted);
+    border-radius: 12px;
+    padding: 10px;
+    font-size: 13px;
+    font-family: inherit;
+    letter-spacing: .06em;
+    cursor: pointer;
+    transition: color .2s ease, border-color .2s ease, background-color .2s ease;
+  }
+  .reset:hover { color: var(--text); border-color: var(--text); }
+
+  /* ---------- 主题按钮 ---------- */
+  .theme-toggle {
+    position: fixed;
+    top: 26px;
+    right: 26px;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    border: 1px solid var(--line);
+    background: var(--surface);
+    color: var(--text);
+    font-size: 16px;
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+    box-shadow: var(--shadow);
+    transition: transform .5s cubic-bezier(.3, .9, .3, 1),
+                background-color .45s ease, color .45s ease, border-color .45s ease;
+  }
+  .theme-toggle:hover { transform: rotate(180deg) scale(1.06); }
+
+  /* ---------- 响应式 ---------- */
+  @media (max-width: 780px) {
+    body { padding: 84px 20px 40px; }
+    .app { flex-direction: column; gap: 40px; }
+    .dice { --size: 168px; }
+    .panel { width: min(100%, 340px); }
+    .stats { max-height: 240px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <main class="stage">
+    <div class="dice-shell" id="diceShell">
+      <div class="dice" id="dice" role="button" tabindex="0" aria-label="投掷骰子"></div>
+    </div>
+    <p class="hint" id="hint">点击骰子投掷</p>
+  </main>
+
+  <aside class="panel">
+    <div class="field">
+      <label for="faceInput">骰子面数</label>
+      <div class="stepper">
+        <button type="button" id="dec" aria-label="减少面数">−</button>
+        <input id="faceInput" type="number" min="2" max="50" value="6" inputmode="numeric" />
+        <button type="button" id="inc" aria-label="增加面数">+</button>
+      </div>
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="stats-head">
+      <span>计分板</span>
+      <span id="totalLabel">共 0 次</span>
+    </div>
+
+    <div class="stats" id="stats"></div>
+
+    <button type="button" class="reset" id="reset">重置计数</button>
+  </aside>
+</div>
+
+<button type="button" class="theme-toggle" id="themeToggle" aria-label="切换主题">◐</button>
+
+<script>
+(function () {
+  'use strict';
+
+  const diceEl      = document.getElementById('dice');
+  const diceShell   = document.getElementById('diceShell');
+  const statsEl     = document.getElementById('stats');
+  const totalLabel  = document.getElementById('totalLabel');
+  const faceInput   = document.getElementById('faceInput');
+  const decBtn      = document.getElementById('dec');
+  const incBtn      = document.getElementById('inc');
+  const resetBtn    = document.getElementById('reset');
+  const themeToggle = document.getElementById('themeToggle');
+
+  // 九宫格点位：索引 0~8 对应 左上→右下
+  const PIP_POSITIONS = {
+    1: [4],
+    2: [0, 8],
+    3: [0, 4, 8],
+    4: [0, 2, 6, 8],
+    5: [0, 2, 4, 6, 8],
+    6: [0, 2, 3, 5, 6, 8]
+  };
+
+  const MIN_FACES = 2;
+  const MAX_FACES = 50;
+
+  let faces   = 6;
+  let counts  = new Array(faces + 1).fill(0); // counts[1..faces]
+  let rows    = [];
+  let rolling = false;
+
+  /* ---------------- 渲染骰面 ---------------- */
+  function renderFace(value) {
+    if (faces <= 6) {
+      const on = new Set(PIP_POSITIONS[value] || []);
+      let html = '<div class="pips">';
+      for (let i = 0; i < 9; i++) {
+        html += '<i class="' + (on.has(i) ? 'on' : '') + '"></i>';
+      }
+      html += '</div>';
+      diceEl.innerHTML = html;
+    } else {
+      diceEl.innerHTML = '<span class="num">' + value + '</span>';
+    }
+  }
+
+  /* ---------------- 计分板 ---------------- */
+  function buildStats() {
+    statsEl.innerHTML = '';
+    rows = [];
+    const frag = document.createDocumentFragment();
+
+    for (let i = 1; i <= faces; i++) {
+      const row = document.createElement('div');
+      row.className = 'stat-row';
+      row.innerHTML =
+        '<span class="stat-label">' + i + '</span>' +
+        '<span class="stat-bar"><span class="stat-fill"></span></span>' +
+        '<span class="stat-count">0</span>';
+      frag.appendChild(row);
+      rows.push({
+        row: row,
+        fill: row.querySelector('.stat-fill'),
+        count: row.querySelector('.stat-count')
+      });
+    }
+
+    statsEl.appendChild(frag);
+    updateStats();
+  }
+
+  function updateStats(hit) {
+    let max = 0;
+    let total = 0;
+
+    for (let i = 1; i <= faces; i++) {
+      if (counts[i] > max) max = counts[i];
+    }
+
+    rows.forEach(function (r, idx) {
+      const c = counts[idx + 1] || 0;
+      total += c;
+      r.count.textContent = c;
+      r.fill.style.width = max > 0 ? (c / max * 100) + '%' : '0%';
+      r.row.classList.toggle('is-max', c > 0 && c === max);
+    });
+
+    totalLabel.textContent = '共 ' + total + ' 次';
+
+    if (hit != null && rows[hit - 1]) {
+      const target = rows[hit - 1].row;
+      target.classList.remove('bump');
+      void target.offsetWidth; // 强制重排以重启动画
+      target.classList.add('bump');
+    }
+  }
+
+  /* ---------------- 投掷 ---------------- */
+  function roll() {
+    if (rolling) return;
+    rolling = true;
+
+    const n = faces;
+    const result = Math.floor(Math.random() * n) + 1;
+
+    // 随机整圈数，保证结束时正面朝向观察者
+    const rx = 360 * (1 + Math.floor(Math.random() * 2));
+    const ry = 360 * (1 + Math.floor(Math.random() * 2));
+    const rz = (Math.random() < 0.5 ? -1 : 1) * (30 + Math.random() * 40);
+    const duration = 760;
+
+    const anim = diceEl.animate(
+      [
+        { transform: 'rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1)' },
+        {
+          transform:
+            'rotateX(' + (rx * 0.5 + 90) + 'deg) ' +
+            'rotateY(' + (ry * 0.5 - 70) + 'deg) ' +
+            'rotateZ(' + rz + 'deg) scale(0.86)',
+          offset: 0.5
+        },
+        { transform: 'rotateX(' + rx + 'deg) rotateY(' + ry + 'deg) rotateZ(0deg) scale(1)' }
+      ],
+      { duration: duration, easing: 'cubic-bezier(.25,.85,.3,1)' }
+    );
+
+    // 滚动过程中的乱数闪现
+    const scramble = setInterval(function () {
+      renderFace(Math.floor(Math.random() * n) + 1);
+    }, 58);
+
+    anim.onfinish = function () {
+      clearInterval(scramble);
+
+      renderFace(result);
+
+      // 轻微回弹
+      diceShell.animate(
+        [
+          { transform: 'scale(1)' },
+          { transform: 'scale(1.055)', offset: 0.45 },
+          { transform: 'scale(1)' }
+        ],
+        { duration: 300, easing: 'cubic-bezier(.3,.9,.3,1)' }
+      );
+
+      counts[result] = (counts[result] || 0) + 1;
+      updateStats(result);
+
+      rolling = false;
+    };
+  }
+
+  /* ---------------- 面数设置 ---------------- */
+  function setFaces(n) {
+    if (rolling) return;
+
+    n = Math.round(Number(n));
+    if (!isFinite(n)) n = faces;
+    n = Math.min(MAX_FACES, Math.max(MIN_FACES, n));
+
+    faces = n;
+    faceInput.value = n;
+
+    counts = new Array(n + 1).fill(0);
+    renderFace(1);
+    buildStats();
+  }
+
+  /* ---------------- 事件绑定 ---------------- */
+  diceEl.addEventListener('click', roll);
+  diceEl.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      roll();
+    }
+  });
+
+  decBtn.addEventListener('click', function () { setFaces(faces - 1); });
+  incBtn.addEventListener('click', function () { setFaces(faces + 1); });
+
+  faceInput.addEventListener('change', function () {
+    setFaces(faceInput.value);
+  });
+  faceInput.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') faceInput.blur();
+  });
+
+  resetBtn.addEventListener('click', function () {
+    counts = new Array(faces + 1).fill(0);
+    updateStats();
+  });
+
+  themeToggle.addEventListener('click', function () {
+    document.documentElement.classList.toggle('dark');
+  });
+
+  /* ---------------- 初始化 ---------------- */
+  setFaces(6);
+})();
+</script>
+</body>
+</html>
