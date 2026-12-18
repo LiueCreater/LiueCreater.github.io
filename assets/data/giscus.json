@@ -1,8 +1,49 @@
 {
-  "ready": false,
+  "ready": true,
   "repositoryId": "R_kgDOWYOsWw",
-  "categories": [],
-  "status": "not_configured",
-  "error": "giscus is not installed on this repository",
-  "syncedAt": "2026-12-18T09:24:02Z"
+  "categories": [
+    {
+      "id": "DIC_kwDOWYOsW84DNxn3",
+      "name": "Announcements",
+      "emoji": ""
+    },
+    {
+      "id": "DIC_kwDOWYOsW84DNxoE",
+      "name": "Comments",
+      "emoji": ""
+    },
+    {
+      "id": "DIC_kwDOWYOsW84DNxn4",
+      "name": "General",
+      "emoji": ""
+    },
+    {
+      "id": "DIC_kwDOWYOsW84DNxn6",
+      "name": "Ideas",
+      "emoji": ""
+    },
+    {
+      "id": "DIC_kwDOWYOsW84DNxn8",
+      "name": "Polls",
+      "emoji": ""
+    },
+    {
+      "id": "DIC_kwDOWYOsW84DNxn5",
+      "name": "Q&A",
+      "emoji": ""
+    },
+    {
+      "id": "DIC_kwDOWYOsW84DNxn7",
+      "name": "Show and tell",
+      "emoji": ""
+    },
+    {
+      "id": "DIC_kwDOWYOsW84DNxn9",
+      "name": "WebBoard",
+      "emoji": ""
+    }
+  ],
+  "status": "ready",
+  "error": null,
+  "syncedAt": "2026-12-18T11:27:41Z"
 }

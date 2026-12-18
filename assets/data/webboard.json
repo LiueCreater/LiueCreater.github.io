@@ -2,10 +2,10 @@
   "source": "LiueCreater/Discussions",
   "site": "LiueCreater.github.io",
   "term": "LiueCreater.github.io/messages",
-  "status": "not_configured",
+  "status": "empty",
   "totalCount": 0,
   "discussionUrl": "https://github.com/LiueCreater/Discussions/discussions",
-  "syncedAt": "2026-12-18T09:24:02Z",
+  "syncedAt": "2026-12-18T11:27:42Z",
   "messages": [],
-  "error": "giscus is not installed on this repository"
+  "error": null
 }
