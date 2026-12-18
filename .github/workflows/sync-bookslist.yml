@@ -1,0 +1,72 @@
+name: Sync BooksList
+
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  push:
+    paths:
+      - "bookslist/**"
+  workflow_dispatch:
+  repository_dispatch:
+    types: [bookslist-updated]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: bookslist-website-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout site repository
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Fetch BooksList from PersonalFiction
+        run: |
+          set -euo pipefail
+          rm -rf /tmp/personal-fiction
+          git clone --depth 1 --filter=blob:none --sparse https://github.com/LiueCreater/PersonalFiction.git /tmp/personal-fiction
+          git -C /tmp/personal-fiction sparse-checkout set BooksList
+          mkdir -p bookslist
+          find bookslist -maxdepth 1 -type f \( -name 'List*.json' -o -name 'bookdirs.json' \) -delete
+          shopt -s nullglob
+          lists=(/tmp/personal-fiction/BooksList/List*.json)
+          if [ ${#lists[@]} -eq 0 ]; then
+            echo "No List*.json found in PersonalFiction/BooksList" >&2
+            exit 1
+          fi
+          cp "${lists[@]}" bookslist/
+          if [ -f /tmp/personal-fiction/BooksList/bookdirs.json ]; then
+            cp /tmp/personal-fiction/BooksList/bookdirs.json bookslist/
+          fi
+          python3 -c "import glob,json; files=sorted(glob.glob('bookslist/List*.json')); assert files, 'no list files'; [json.load(open(f, encoding='utf-8')) for f in files]; print(f'Validated {len(files)} monthly list file(s).')"
+
+      - name: Commit and push changes
+        run: |
+          set -euo pipefail
+          if [ -z "$(git status --porcelain -- bookslist)" ]; then
+            echo "bookslist is already up to date."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add bookslist
+          git commit -m "chore(bookslist): sync from PersonalFiction"
+          for attempt in 1 2 3; do
+            if git pull --rebase origin main; then
+              if git push origin HEAD:main; then
+                exit 0
+              fi
+            else
+              git rebase --abort || true
+            fi
+            sleep 3
+          done
+          echo "Failed to push bookslist sync after retries." >&2
+          exit 1
