@@ -17,12 +17,17 @@
 ├── .github/
 │   ├── workflows/
 │   │   ├── sync-bookslist.yml  # 定时 / 手动从 PersonalFiction 同步 bookslist/
-│   │   └── sync-webboard.yml   # 同步 giscus 配置与最近留言到 assets/data/
+│   │   ├── sync-webboard.yml   # 同步 giscus 配置与最近留言到 assets/data/
+│   │   └── sync-plugins.yml    # 同步 AnTools-Plugins 插件索引到 plugins/
 │   └── scripts/
-│       └── sync_webboard.py    # 调用 giscus API 生成 webboard.json / giscus.json
+│       ├── sync_webboard.py    # 调用 giscus API 生成 webboard.json / giscus.json
+│       └── sync_plugins.py     # 拉取插件 index.json / plugin.json 写入 plugins/
 ├── bookslist/              # 由 workflow 从 PersonalFiction/BooksList 同步的月度索引
 │   ├── List202612.json     # 月度图书列表（List<yyyyMM>.json）
 │   └── bookdirs.json       # 书籍目录配置
+├── plugins/                # 由 workflow 从 AnTools-Plugins 同步的插件索引
+│   ├── index.json          # 插件列表：只有 name / author / package，顺序即最近更新
+│   └── <包名>/plugin.json  # 单个插件的完整元信息与版本列表
 ├── minigames/              # 小游戏与工具的独立 HTML 页面
 │   ├── index.html          # 旧的演示入口页（独立页面，可保留或删除）
 │   ├── games/              # 小游戏：象棋、国际象棋、五子棋、围棋、跳棋、2048
@@ -139,6 +144,48 @@ books: {
   startMonth: "2026-12",
 }
 ```
+
+## 插件索引（AnTools-Plugins）
+
+本站不直接读 AnTools-Plugins，而是由 `.github/workflows/sync-plugins.yml` 把它的索引同步进来，避免跨域与跨仓库写权限：
+
+- 每 10 分钟（也可在 Actions 手动运行 `Sync Plugins`，或由 AnTools-Plugins 通过 `repository_dispatch` 触发）从 `LiueCreater/AnTools-Plugins` 的 `main` 拉取：
+  - `index.json` → 写入本站 `plugins/index.json`；
+  - 每个 `<包名>/plugin.json` → 写入本站 `plugins/<包名>/plugin.json`。
+- 源仓库已删除的插件，本站同步时一并移除；
+- 源仓库还没生成 `index.json` 时只告警，保留现有数据，不会把目录清空；
+- 写库用本站自带的 `GITHUB_TOKEN`，不需要任何 PAT 或 Secret。
+
+数据结构约定见 AnTools-Plugins 仓库的 `README.md` 与 `schema/plugin.schema.json`：`index.json` 只含 `name`、`author`、`package`，数组顺序就是「最近更新倒序」；版本、介绍、图标、权限、体积等去各插件的 `plugin.json` 取。
+
+```json
+// plugins/index.json
+[
+  {"name": "B站下载", "author": "Liue", "package": "com.antools.bilidownload.li"}
+]
+```
+
+```json
+// plugins/com.antools.bilidownload.li/plugin.json（节选）
+{
+  "schema": 1,
+  "name": "B站下载",
+  "package": "com.antools.bilidownload.li",
+  "version": "1.0.2",
+  "desc": "解析 B 站缓存视频，导出可播放的 MP4。",
+  "zip": "com.antools.bilidownload.li-1.0.2.zip",
+  "size": 183422,
+  "sha256": "9f2c…",
+  "permissions": ["file.full", "net[bilibili.com]"],
+  "uploadtime": "2026-12-18T11:20:00+08:00",
+  "updatetime": "2026-12-18T15:02:00+08:00",
+  "versions": [
+    {"version": "1.0.2", "zip": "com.antools.bilidownload.li-1.0.2.zip", "size": 183422, "sha256": "9f2c…", "updatetime": "2026-12-18T15:02:00+08:00"}
+  ]
+}
+```
+
+插件下载直链为 `https://raw.githubusercontent.com/LiueCreater/AnTools-Plugins/main/<包名>/<zip 文件名>`，用 `plugin.json` 里的 `sha256` 校验即可。展示页尚未实现，目前只有数据。
 
 ## 留言板与评论（giscus）
 
