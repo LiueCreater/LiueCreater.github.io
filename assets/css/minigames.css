@@ -1,0 +1,297 @@
+/* ==========================================================================
+   小游戏与桌游工具样式
+   --------------------------------------------------------------------------
+   依赖 assets/css/base.css 中的主题变量与通用组件（.section / .pill 等）。
+   ========================================================================== */
+
+/* 分组配色 */
+.mg-card[data-group="games"] {
+  --mg-color: #2563eb;
+  --mg-bg: rgba(37, 99, 235, 0.09);
+}
+
+.mg-card[data-group="tools"] {
+  --mg-color: #b45309;
+  --mg-bg: rgba(180, 83, 9, 0.10);
+}
+
+[data-theme="dark"] .mg-card[data-group="games"] {
+  --mg-color: #93c5fd;
+  --mg-bg: rgba(147, 197, 253, 0.12);
+}
+
+[data-theme="dark"] .mg-card[data-group="tools"] {
+  --mg-color: #fcd34d;
+  --mg-bg: rgba(252, 211, 77, 0.11);
+}
+
+/* 首页分组 */
+.mg-group + .mg-group {
+  margin-top: 34px;
+}
+
+.mg-group-head {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  margin-bottom: 16px;
+}
+
+.mg-group-head h3 {
+  font-size: 18px;
+  font-weight: 650;
+  letter-spacing: -0.015em;
+}
+
+.mg-group-count {
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--bg-soft);
+  color: var(--text-soft);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 600;
+}
+
+.mg-group-head p {
+  margin-left: auto;
+  color: var(--text-soft);
+  font-size: 13px;
+}
+
+/* 网格与卡片 */
+.mg-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.mg-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  padding: 22px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--card);
+  box-shadow: var(--shadow);
+  overflow: hidden;
+  transition: transform 0.35s var(--ease-out), border-color 0.3s ease,
+    box-shadow 0.35s ease;
+}
+
+.mg-card::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 3px;
+  background: linear-gradient(90deg, var(--mg-color, var(--accent)), transparent 88%);
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+
+.mg-card::after {
+  content: "";
+  position: absolute;
+  right: -56px;
+  bottom: -66px;
+  width: 130px;
+  height: 130px;
+  border-radius: 50%;
+  background: var(--mg-bg, var(--accent-soft));
+  filter: blur(4px);
+  pointer-events: none;
+  transition: transform 0.5s var(--ease-out);
+}
+
+.mg-card:hover {
+  transform: translateY(-4px);
+  border-color: var(--line-strong);
+  box-shadow: var(--shadow-hover);
+}
+
+.mg-card:hover::before {
+  opacity: 1;
+}
+
+.mg-card:hover::after {
+  transform: scale(1.35);
+}
+
+.mg-card:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.mg-card-top {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.mg-icon {
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  border-radius: 11px;
+  background: var(--mg-bg, var(--accent-soft));
+  color: var(--mg-color, var(--accent));
+  transition: transform 0.35s var(--ease-spring);
+}
+
+.mg-icon svg {
+  width: 19px;
+  height: 19px;
+}
+
+.mg-card:hover .mg-icon {
+  transform: scale(1.08) rotate(-4deg);
+}
+
+.mg-badge {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--mg-bg, var(--accent-soft));
+  color: var(--mg-color, var(--accent));
+  font-size: 11.5px;
+  font-weight: 550;
+  white-space: nowrap;
+}
+
+.mg-launch {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  color: var(--muted);
+  transition: transform 0.3s var(--ease-out), color 0.25s ease;
+}
+
+.mg-card:hover .mg-launch {
+  color: var(--accent);
+  transform: translate(2px, -2px);
+}
+
+.mg-card h3 {
+  position: relative;
+  z-index: 1;
+  font-size: 18px;
+  line-height: 1.3;
+  letter-spacing: -0.02em;
+  font-weight: 660;
+  transition: color 0.2s ease;
+}
+
+.mg-card:hover h3 {
+  color: var(--accent);
+}
+
+.mg-card .mg-en {
+  position: relative;
+  z-index: 1;
+  margin-top: 2px;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.mg-desc {
+  position: relative;
+  z-index: 1;
+  margin-top: 10px;
+  color: var(--text-soft);
+  font-size: 13.5px;
+  line-height: 1.72;
+}
+
+.mg-tags {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 16px;
+}
+
+.mg-foot {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: auto;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+}
+
+.mg-card .mg-tags + .mg-foot {
+  margin-top: 18px;
+}
+
+.mg-path {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mg-play {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--text-soft);
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 550;
+  transition: color 0.2s ease, gap 0.25s var(--ease-out);
+}
+
+.mg-play svg {
+  width: 12px;
+  height: 12px;
+}
+
+.mg-card:hover .mg-play {
+  color: var(--accent);
+  gap: 7px;
+}
+
+/* 小游戏页 */
+.mg-browser {
+  padding-bottom: 40px;
+}
+
+/* 响应式 */
+@media (max-width: 980px) {
+  .mg-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 760px) {
+  .mg-group-head p {
+    flex-basis: 100%;
+    margin-left: 0;
+  }
+}
+
+@media (max-width: 520px) {
+  .mg-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
