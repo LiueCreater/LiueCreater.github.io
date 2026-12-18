@@ -1,26 +1,33 @@
 # LiueCreater.github.io
 
-按分类展示公开仓库与项目简介的纯静态站点，无框架、无构建步骤，直接部署在 GitHub Pages。
+按分类展示公开仓库与项目简介，并收录在线小游戏与桌游工具的纯静态站点。无框架、无构建步骤，直接部署在 GitHub Pages。
 
 ## 目录结构
 
 ```text
 .
-├── index.html              # 首页：Hero、分类、精选仓库
+├── index.html              # 首页：Hero、分类、精选仓库、小游戏与工具
 ├── repositories.html       # 全部仓库：搜索 / 分类筛选 / 排序
 ├── repo.html               # 仓库详情：?name=仓库名
+├── minigames.html          # 小游戏与工具：搜索 / 分组筛选
 ├── 404.html                # 404 页面
 ├── .nojekyll               # 跳过 Jekyll 处理，原样发布静态文件
+├── minigames/              # 小游戏与工具的独立 HTML 页面
+│   ├── index.html          # 旧的演示入口页（独立页面，可保留或删除）
+│   ├── games/              # 小游戏：象棋、国际象棋、五子棋、围棋、跳棋、2048
+│   └── gametools/          # 桌游工具：狼人杀记录板、多面骰、计分板
 ├── assets/
 │   ├── css/
 │   │   ├── base.css        # 主题变量、基础排版、页头页脚、Hero
 │   │   ├── components.css  # 分类卡片、仓库卡片、筛选工具栏
-│   │   └── pages.css       # 详情页、404、动画与响应式
+│   │   ├── pages.css       # 详情页、404、动画与响应式
+│   │   └── minigames.css   # 小游戏卡片、分组标题与配色
 │   ├── js/
-│   │   ├── data.js         # 唯一数据源：分类与仓库信息
+│   │   ├── data.js         # 唯一数据源：分类、仓库与小游戏信息
 │   │   ├── theme.js        # 深色 / 浅色主题切换与持久化
 │   │   ├── main.js         # 公共逻辑：渲染、筛选、搜索、入场动画、页面过渡
-│   │   └── repo.js         # 仓库详情页渲染
+│   │   ├── repo.js         # 仓库详情页渲染
+│   │   └── minigames.js    # 小游戏首页展示与列表页筛选、搜索
 │   └── img/
 │       └── favicon.svg
 └── README.md
@@ -67,6 +74,30 @@
 ```
 
 2. 在 `assets/css/base.css` 顶部的「分类配色」区域，为 `[data-cat="category-id"]` 添加 `--cat-color` 与 `--cat-bg`（深色主题同理）。
+
+## 新增 / 修改小游戏
+
+1. 把新的 HTML 文件放到 `minigames/games/` 或 `minigames/gametools/` 下。
+2. 在 `assets/js/data.js` 的 `minigames.items` 中追加一个对象：
+
+```js
+{
+  id: "my-game",
+  name: "显示名称",
+  en: "English Name",
+  group: "games",                                  // 对应 minigames.groups 里的 id
+  href: "minigames/games/my-game.html",            // 相对于站点根目录
+  icon: "gamepad",                                 // 可选：chess / stones / checkers / grid / cards / dice / chart / gamepad
+  summary: "一句话简介",
+  tags: ["标签一", "标签二"],
+}
+```
+
+首页「小游戏与桌游工具」区块、`minigames.html` 的筛选 / 搜索与数量统计都会自动更新，不需要改 HTML。
+
+### 新增小游戏分组
+
+在 `minigames.groups` 中追加 `{ id, name, en, description }`，并在 `assets/css/minigames.css` 顶部为 `.mg-card[data-group="你的分组"]` 添加 `--mg-color` 与 `--mg-bg`（深色主题同理）。
 
 ## 扩展页面
 
