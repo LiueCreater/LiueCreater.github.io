@@ -6,6 +6,7 @@ on:
   push:
     paths:
       - "bookslist/**"
+      - ".github/scripts/sync_meta.py"
   workflow_dispatch:
   repository_dispatch:
     types: [bookslist-updated]
@@ -14,7 +15,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: bookslist-website-sync
+  group: site-data-sync
   cancel-in-progress: false
 
 jobs:
@@ -47,17 +48,20 @@ jobs:
           fi
           python3 -c "import glob,json; files=sorted(glob.glob('bookslist/List*.json')); assert files, 'no list files'; [json.load(open(f, encoding='utf-8')) for f in files]; print(f'Validated {len(files)} monthly list file(s).')"
 
+      - name: Generate site auto metadata
+        run: python3 .github/scripts/sync_meta.py
+
       - name: Commit and push changes
         run: |
           set -euo pipefail
-          if [ -z "$(git status --porcelain -- bookslist)" ]; then
-            echo "bookslist is already up to date."
+          if [ -z "$(git status --porcelain -- bookslist assets/js/site-auto.js)" ]; then
+            echo "bookslist and auto metadata are already up to date."
             exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add bookslist
-          git commit -m "chore(bookslist): sync from PersonalFiction"
+          git add bookslist assets/js/site-auto.js
+          git commit -m "chore(bookslist): sync bookslist and auto metadata from PersonalFiction"
           for attempt in 1 2 3; do
             if git pull --rebase origin main; then
               if git push origin HEAD:main; then

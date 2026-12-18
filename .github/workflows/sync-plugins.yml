@@ -10,13 +10,14 @@ on:
     branches: [main]
     paths:
       - ".github/scripts/sync_plugins.py"
+      - ".github/scripts/sync_meta.py"
       - ".github/workflows/sync-plugins.yml"
 
 permissions:
   contents: write
 
 concurrency:
-  group: sync-plugins
+  group: site-data-sync
   cancel-in-progress: false
 
 jobs:
@@ -33,17 +34,20 @@ jobs:
       - name: 拉取插件索引与 Harness 发行版
         run: python3 .github/scripts/sync_plugins.py
 
+      - name: 生成页面自动展示数据
+        run: python3 .github/scripts/sync_meta.py
+
       - name: 提交
         run: |
           set -e
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A -- plugins
+          git add -A -- plugins assets/js/site-auto.js
           if git diff --cached --quiet; then
-            echo "插件索引与发行版无变化"
+            echo "插件索引、发行版与展示数据无变化"
             exit 0
           fi
-          git commit -m "chore: 同步插件索引与 Harness 发行版 [skip plugins]"
+          git commit -m "chore: 同步插件索引、Harness 发行版与展示数据 [skip plugins]"
           for i in 1 2 3; do
             git pull --rebase origin main && git push origin HEAD:main && exit 0
             echo "第 $i 次推送失败，重试"
