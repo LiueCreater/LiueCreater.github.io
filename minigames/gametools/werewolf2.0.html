@@ -1,0 +1,2541 @@
+<!DOCTYPE html>
+<!-- 狼人杀法官板 v2.0 · 单文件网页版（由 build_single.py 从 plugin/ 生成，请勿手改） -->
+
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>狼人杀法官板</title>
+<style>
+/* ============================================================
+   狼人杀法官板 v2 · 样式
+   旧版配色：深灰底 #26262b + 金色 #f0c674 + 暗红狼 / 暗蓝神
+   强制横屏：竖屏时 #app 顺时针旋转 90°
+   ============================================================ */
+:root{
+  --bg:#26262b;--panel:rgba(255,255,255,.06);--border:rgba(255,255,255,.13);
+  --text:#f2f1f6;--muted:#b0acbe;--gold:#f0c674;
+  --night:rgba(84,98,190,.12);--day:rgba(240,198,116,.065);
+  --safe-b:env(safe-area-inset-bottom,0px);
+}
+*{box-sizing:border-box;}
+[hidden]{display:none!important;}
+html,body{height:100%;margin:0;overflow:hidden;background:#1b1b20;}
+body{color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Noto Sans CJK SC","Microsoft YaHei",sans-serif;
+  -webkit-tap-highlight-color:transparent;user-select:none;-webkit-text-size-adjust:100%;}
+button{font-family:inherit;touch-action:manipulation;}
+input{user-select:text;}
+
+/* ---------- 强制横屏容器 ---------- */
+#rot{position:fixed;inset:0;overflow:hidden;background:
+  radial-gradient(900px 560px at 12% -12%,#3a3a43 0%,rgba(58,58,67,0) 60%),
+  radial-gradient(760px 480px at 92% 8%,#33333b 0%,rgba(51,51,59,0) 55%),var(--bg);}
+#app{position:absolute;inset:0;overflow:hidden;}
+html.rot #app{inset:auto;left:0;top:0;width:100vh;height:100vw;transform-origin:top left;transform:rotate(90deg) translateY(-100%);}
+.view{position:absolute;inset:0;}
+[hidden].view{display:none!important;}
+
+/* ============================================================
+   一、配置页（沿用旧版 UI，横屏布局）
+   ============================================================ */
+#view-setup{padding:12px 16px calc(70px + var(--safe-b));overflow-y:auto;
+  display:grid;grid-template-columns:minmax(190px,240px) 1fr;grid-template-rows:auto 1fr;
+  column-gap:14px;row-gap:0;align-content:start;}
+#view-setup header{grid-column:1/-1;margin-bottom:4px;text-align:center;}
+h1{font-size:18px;margin:2px 0 3px;letter-spacing:.5px;
+  background:linear-gradient(95deg,#f0c674,#f6a5c0 45%,#8ec5ff);
+  -webkit-background-clip:text;background-clip:text;color:transparent;}
+.sub{margin:0;font-size:11px;color:var(--muted);letter-spacing:.5px;}
+.setup-left{grid-column:1;grid-row:2;min-width:0;align-self:start;}
+.panel{background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:10px 12px;margin-bottom:10px;}
+.panel-title{font-size:11px;color:var(--muted);letter-spacing:1.5px;text-align:center;margin-bottom:6px;}
+.player-ctrl{display:flex;align-items:center;justify-content:center;gap:12px;}
+.step{width:36px;height:36px;border-radius:11px;border:1px solid rgba(240,198,116,.28);
+  background:rgba(240,198,116,.08);color:var(--gold);font-size:18px;line-height:1;cursor:pointer;
+  display:grid;place-items:center;transition:transform .12s,background .2s;padding:0;}
+.step:active{transform:scale(.92);background:rgba(240,198,116,.18);}
+.pnum{display:flex;align-items:baseline;gap:4px;min-width:72px;justify-content:center;}
+.pnum b{font-size:28px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums;}
+.pnum span{font-size:11px;color:var(--muted);}
+.mode-ctrl{display:flex;gap:8px;justify-content:center;}
+.mode-btn{flex:1;padding:8px;border-radius:10px;border:1px solid var(--border);
+  background:rgba(255,255,255,.04);color:var(--muted);font-size:12.5px;font-weight:600;cursor:pointer;transition:.2s;}
+.mode-btn.active{background:rgba(240,198,116,.15);border-color:rgba(240,198,116,.5);color:var(--gold);}
+.mode-desc{text-align:center;font-size:10.5px;color:var(--muted);margin-top:6px;line-height:1.5;}
+#roleGroups{grid-column:2;grid-row:2;display:block;min-width:0;align-self:start;}
+.group{margin:0 0 7px;}
+.group-title{display:flex;align-items:center;gap:8px;font-size:11.5px;font-weight:600;letter-spacing:1px;
+  color:var(--muted);margin:0 2px 5px;}
+.group-title i{width:3px;height:11px;border-radius:2px;display:inline-block;}
+.role-list,.role-list.grid2{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;}
+.role-row{display:flex;align-items:center;gap:4px;padding:5px 6px;border-radius:10px;
+  background:rgba(255,255,255,.028);border:1px solid transparent;transition:.2s;min-width:0;}
+.role-row.has{background:rgba(255,255,255,.065);border-color:rgba(255,255,255,.11);}
+.role-icon{flex:0 0 23px;width:23px;height:23px;display:grid;place-items:center;font-size:12px;border-radius:7px;
+  background:color-mix(in srgb,var(--c) 16%,transparent);border:1px solid color-mix(in srgb,var(--c) 38%,transparent);}
+.role-info{flex:1;min-width:0;}
+.role-name{font-size:12px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.role-desc{display:none;}
+.counter{display:flex;align-items:center;gap:1px;flex:0 0 auto;}
+.cnt-btn{width:18px;height:18px;border-radius:6px;border:1px solid var(--border);background:rgba(255,255,255,.06);
+  color:var(--text);font-size:12px;line-height:1;cursor:pointer;display:grid;place-items:center;transition:.1s;padding:0;}
+.cnt-btn:active{transform:scale(.9);background:rgba(255,255,255,.14);}
+.cnt{min-width:12px;text-align:center;font-weight:700;font-size:11.5px;font-variant-numeric:tabular-nums;}
+.bar{position:absolute;left:0;right:0;bottom:0;z-index:50;display:flex;align-items:center;justify-content:space-between;gap:10px;
+  padding:8px 16px calc(8px + var(--safe-b));
+  background:rgba(34,34,40,.95);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);
+  border-top:1px solid rgba(255,255,255,.1);}
+.bar-info{flex:1;min-width:0;}
+.bar-num{font-size:17px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1.1;}
+.bar-num b{color:var(--gold);}
+.bar-label{font-size:10.5px;color:var(--muted);margin-top:1px;}
+.bar-label.ok{color:#4ade80;}.bar-label.warn{color:#fbbf24;}
+.primary{border:none;border-radius:13px;padding:10px 20px;font-size:14px;font-weight:700;
+  color:#1a1526;background:linear-gradient(135deg,#f8e2a0,#f0b95e);
+  box-shadow:0 8px 24px rgba(240,185,94,.28);cursor:pointer;white-space:nowrap;transition:.12s;}
+.primary:active:not(:disabled){transform:scale(.96);}
+.primary:disabled{background:rgba(255,255,255,.07);color:rgba(255,255,255,.28);box-shadow:none;cursor:not-allowed;}
+.rules-open{flex:0 0 auto;width:40px;height:40px;border-radius:11px;
+  border:1px solid rgba(240,198,116,.4);background:rgba(255,255,255,.06);
+  color:var(--gold);font-size:16px;line-height:1;cursor:pointer;
+  display:grid;place-items:center;transition:transform .12s,background .2s;padding:0;}
+.rules-open:active{transform:scale(.93);background:rgba(240,198,116,.16);}
+
+/* ============================================================
+   二、发牌页
+   ============================================================ */
+#view-deal{display:flex;flex-direction:column;overflow:hidden;}
+.deal{position:absolute;inset:0;display:flex;flex-direction:column;}
+.deal-top{flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 16px 0;}
+#dealProgress,#dealAllCount{font-size:12.5px;color:var(--muted);font-variant-numeric:tabular-nums;min-width:70px;}
+.deal-title{font-size:14px;font-weight:800;letter-spacing:1px;color:var(--gold);}
+.ghost-btn{padding:6px 12px;border-radius:10px;border:1px solid rgba(240,198,116,.4);background:rgba(240,198,116,.08);
+  color:var(--gold);font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap;}
+.ghost-btn:active{background:rgba(240,198,116,.18);}
+.deal-stage{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;gap:12px;padding:4px 10px;}
+.nav-btn{width:40px;height:40px;border-radius:50%;border:1px solid var(--border);background:rgba(255,255,255,.05);color:var(--text);
+  font-size:22px;line-height:1;display:grid;place-items:center;flex:0 0 auto;cursor:pointer;padding:0;}
+.nav-btn:active{transform:scale(.92);background:rgba(255,255,255,.12);}
+.nav-btn:disabled{opacity:.25;cursor:not-allowed;}
+.card-wrap{flex:1;display:flex;align-items:center;justify-content:center;height:100%;}
+.card{position:relative;height:min(100%,400px);aspect-ratio:3/4;max-width:100%;perspective:1000px;cursor:pointer;flex:0 1 auto;}
+.card-inner{position:relative;width:100%;height:100%;transform-style:preserve-3d;
+  transition:transform .55s cubic-bezier(.3,.9,.4,1.1);border-radius:18px;}
+.card.flipped .card-inner{transform:rotateY(180deg);}
+.face{position:absolute;inset:0;border-radius:18px;backface-visibility:hidden;-webkit-backface-visibility:hidden;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;overflow:hidden;}
+.face.back{background:linear-gradient(160deg,#47416e,#302c45 62%,#3a3352);
+  border:1px solid rgba(240,198,116,.4);
+  box-shadow:inset 0 0 40px rgba(140,110,230,.35),0 8px 24px rgba(0,0,0,.4);}
+.face.back::after{content:"";position:absolute;inset:0;
+  background:repeating-linear-gradient(45deg,rgba(255,255,255,.035) 0 6px,transparent 6px 13px);pointer-events:none;}
+.face.back .num{font-size:44px;font-weight:800;color:var(--gold);letter-spacing:1px;z-index:1;font-variant-numeric:tabular-nums;line-height:1;}
+.face.back .lbl{font-size:10px;letter-spacing:3px;color:rgba(240,198,116,.5);z-index:1;}
+.face.front{transform:rotateY(180deg);padding:8px;
+  background:linear-gradient(160deg,color-mix(in srgb,var(--c) 24%,#14121f),#100e1a);
+  border:1px solid color-mix(in srgb,var(--c) 55%,transparent);
+  box-shadow:0 0 30px color-mix(in srgb,var(--c) 26%,transparent);}
+.f-icon{font-size:34px;line-height:1;}
+.f-name{font-size:17px;font-weight:700;color:var(--c);}
+.f-camp{font-size:10.5px;color:rgba(255,255,255,.45);letter-spacing:1px;}
+.deal-bottom{flex:0 0 auto;display:flex;align-items:center;gap:10px;padding:6px 16px calc(9px + var(--safe-b));}
+#dealHint,#dealHint2{font-size:11.5px;color:var(--muted);flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.viewed-pill{font-size:11px;color:var(--muted);padding:4px 9px;border-radius:99px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04);white-space:nowrap;}
+.deal-grid{flex:1;min-height:0;overflow-y:auto;padding:8px 16px;display:grid;gap:8px;align-content:start;
+  grid-template-columns:repeat(auto-fill,minmax(102px,1fr));-webkit-overflow-scrolling:touch;}
+.deal-grid::-webkit-scrollbar{width:5px;}
+.deal-grid::-webkit-scrollbar-thumb{background:rgba(255,255,255,.16);border-radius:3px;}
+.dcard{border-radius:13px;padding:8px 6px;display:flex;flex-direction:column;align-items:center;gap:2px;
+  background:rgba(255,255,255,.045);border:1px solid color-mix(in srgb,var(--c) 42%,transparent);position:relative;}
+.dcard .dn{position:absolute;top:4px;left:6px;font-size:10px;font-weight:800;color:var(--muted);font-variant-numeric:tabular-nums;}
+.dcard .di{font-size:21px;line-height:1.15;margin-top:5px;}
+.dcard .dr{font-size:12.5px;font-weight:800;color:var(--c);}
+.dcard .dc{font-size:9px;color:rgba(255,255,255,.4);letter-spacing:1px;}
+.dcard.god{background:rgba(59,130,246,.12);border-color:rgba(96,165,250,.4);}
+.dcard.wolf{background:rgba(200,32,32,.16);border-color:rgba(239,68,68,.45);}
+.dcard.villager{background:rgba(52,211,153,.08);}
+.dcard.neutral{background:rgba(168,85,247,.13);border-color:rgba(229,121,249,.45);}
+
+/* ============================================================
+   三、记录板
+   ============================================================ */
+#view-board{display:flex;flex-direction:column;overflow:hidden;}
+.top{flex:0 0 auto;display:flex;align-items:center;gap:10px;padding:6px 12px;height:46px;
+  background:rgba(30,30,36,.92);border-bottom:1px solid rgba(255,255,255,.1);}
+.logo{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;font-size:17px;flex:0 0 auto;
+  background:linear-gradient(140deg,rgba(240,198,116,.25),rgba(240,198,116,.06));border:1px solid rgba(240,198,116,.4);}
+.brand{font-size:13px;font-weight:800;letter-spacing:.5px;color:var(--gold);white-space:nowrap;}
+.phase-pill{display:inline-flex;align-items:center;gap:6px;padding:4px 11px;border-radius:99px;font-size:11.5px;font-weight:700;
+  background:rgba(240,198,116,.12);border:1px solid rgba(240,198,116,.4);color:var(--gold);white-space:nowrap;}
+.phase-pill.night{background:rgba(96,110,220,.16);border-color:rgba(120,136,255,.45);color:#aab4ff;}
+.phase-pill.settle{background:rgba(248,113,113,.12);border-color:rgba(248,113,113,.4);color:#fca5a5;}
+.stats{display:flex;align-items:center;gap:9px;margin-left:auto;font-size:11px;color:var(--muted);white-space:nowrap;}
+.stats .s{display:inline-flex;align-items:center;gap:3px;}
+.stats .s b{font-size:12.5px;font-variant-numeric:tabular-nums;}
+.s.alive b{color:var(--text);}
+.s.wolf{color:#f87171;}.s.wolf b{color:#f87171;}
+.s.god{color:#7db7ff;}.s.god b{color:#7db7ff;}
+.s.vil{color:#5ee0a8;}.s.vil b{color:#5ee0a8;}
+.s.neu{color:#d8a4ff;}.s.neu b{color:#d8a4ff;}
+.timer{font-size:14px;font-weight:800;color:var(--gold);font-variant-numeric:tabular-nums;letter-spacing:.5px;margin-left:4px;}
+.top-btn{padding:5px 9px;border-radius:8px;border:1px solid rgba(255,255,255,.15);background:rgba(255,255,255,.05);
+  color:var(--muted);font-size:11px;cursor:pointer;white-space:nowrap;}
+.top-btn:active{background:rgba(255,255,255,.12);}
+.top-btn.settle{color:#f87171;border-color:rgba(248,113,113,.35);background:rgba(248,113,113,.08);font-weight:700;}
+.top-btn:disabled{opacity:.32;cursor:not-allowed;}
+
+.main{flex:1;min-height:0;display:flex;}
+.ledger{flex:1;min-width:0;display:flex;flex-direction:column;min-height:0;}
+.ledger-bar{flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;padding:5px 12px 0;}
+.ledger-title{font-size:10.5px;font-weight:800;letter-spacing:1.5px;color:var(--muted);}
+.view-switch{display:inline-flex;padding:2px;border-radius:9px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);}
+.view-switch button{border:none;background:transparent;color:var(--muted);font-size:10.5px;font-weight:700;padding:3px 10px;border-radius:7px;cursor:pointer;}
+.view-switch button.on{background:rgba(240,198,116,.18);color:var(--gold);}
+.roster{flex:0 0 auto;display:flex;flex-wrap:wrap;gap:5px;padding:6px 12px 4px;}
+.pchip{display:inline-flex;align-items:center;gap:4px;padding:3px 7px 3px 6px;border-radius:8px;font-size:11px;line-height:1.2;
+  background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.09);white-space:nowrap;}
+.pchip .pn{font-weight:800;color:var(--text);font-variant-numeric:tabular-nums;}
+.pchip .pr{font-weight:700;}
+.pchip .sub{font-size:9.5px;color:var(--muted);}
+.pchip.dead{opacity:.42;}
+.pchip.dead .pn,.pchip.dead .pr{text-decoration:line-through;text-decoration-color:rgba(255,255,255,.5);}
+.pchip .crown{font-size:10px;}
+.pchip .hearts{font-size:10px;}
+
+.ledger-scroll{flex:1;min-height:0;overflow-y:auto;padding:6px 12px 14px;display:flex;flex-direction:column;gap:10px;
+  -webkit-overflow-scrolling:touch;}
+.ledger-scroll::-webkit-scrollbar,.ops-body::-webkit-scrollbar,.matrix-scroll::-webkit-scrollbar{width:5px;height:5px;}
+.ledger-scroll::-webkit-scrollbar-thumb,.ops-body::-webkit-scrollbar-thumb,.matrix-scroll::-webkit-scrollbar-thumb{background:rgba(255,255,255,.16);border-radius:3px;}
+.round{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;}
+.side{border-radius:14px;border:1px solid rgba(255,255,255,.09);padding:8px 10px 9px;min-width:0;}
+.side.night{background:var(--night);}
+.side.day{background:var(--day);}
+.side.live{border-color:rgba(240,198,116,.5);box-shadow:0 0 0 1px rgba(240,198,116,.18) inset;}
+.side.night.live{border-color:rgba(130,146,255,.6);box-shadow:0 0 0 1px rgba(130,146,255,.2) inset;}
+.side.placeholder{display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.025);border-style:dashed;
+  color:rgba(255,255,255,.28);font-size:11px;min-height:54px;}
+.side-h{display:flex;align-items:center;gap:5px;font-size:12.5px;font-weight:800;margin-bottom:6px;letter-spacing:.3px;}
+.side-h .ico{font-size:13px;}
+.side-h .tag{margin-left:auto;font-size:10px;font-weight:700;padding:2px 7px;border-radius:6px;white-space:nowrap;}
+.tag.calm{background:rgba(74,222,128,.15);color:#4ade80;}
+.tag.danger{background:rgba(248,113,113,.17);color:#f87171;}
+.tag.live{background:rgba(240,198,116,.16);color:var(--gold);}
+.tag.none{background:rgba(255,255,255,.06);color:var(--muted);}
+.chips{display:flex;flex-wrap:wrap;gap:5px;}
+.chip{display:inline-flex;align-items:center;gap:4px;font-size:11px;line-height:1.3;padding:3px 7px;border-radius:7px;
+  background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.07);max-width:100%;}
+.chip i{width:5px;height:5px;border-radius:50%;background:var(--rc);flex:0 0 auto;}
+.chip b{font-weight:800;color:var(--rc);white-space:nowrap;}
+.chip span{color:#e4e1ec;overflow-wrap:anywhere;}
+.chip.result-wolf{background:rgba(248,113,113,.12);border-color:rgba(248,113,113,.3);}
+.chip.muted{opacity:.72;}
+.deaths{display:flex;flex-wrap:wrap;gap:5px;margin-top:7px;padding-top:7px;border-top:1px dashed rgba(255,255,255,.13);align-items:center;}
+.deaths .dl{font-size:10.5px;color:var(--muted);font-weight:700;margin-right:1px;}
+.dchip{display:inline-flex;align-items:center;gap:4px;font-size:11px;padding:3px 8px;border-radius:7px;font-weight:700;
+  background:rgba(248,113,113,.14);border:1px solid rgba(248,113,113,.35);color:#fca5a5;}
+.dchip small{font-weight:500;opacity:.8;font-size:10px;}
+.dchip.calm{background:rgba(74,222,128,.1);border-color:rgba(74,222,128,.3);color:#86efac;}
+.dayline{display:flex;gap:6px;font-size:11.5px;line-height:1.45;margin-bottom:3px;}
+.dayline:last-child{margin-bottom:0;}
+.dayline .k{flex:0 0 auto;font-weight:800;color:var(--gold);opacity:.92;}
+.dayline .v{color:#e9e6f0;min-width:0;overflow-wrap:anywhere;}
+.dayline .v em{font-style:normal;color:var(--muted);font-size:10.5px;}
+.dayline.pending .v{color:var(--muted);font-style:italic;}
+.ghost-card{border-radius:14px;border:1px dashed rgba(255,255,255,.16);padding:10px;text-align:center;
+  font-size:11px;color:rgba(255,255,255,.3);letter-spacing:.5px;}
+
+/* ---------- 矩阵视图 ---------- */
+.matrix-scroll{flex:1;min-height:0;overflow:auto;padding:0 0 10px;-webkit-overflow-scrolling:touch;}
+table.mx{border-collapse:separate;border-spacing:0;font-size:12.5px;width:max-content;min-width:100%;}
+table.mx th,table.mx td{padding:7px 10px;border-bottom:1px solid rgba(255,255,255,.09);text-align:left;vertical-align:middle;}
+table.mx th{white-space:nowrap;}
+table.mx td{white-space:normal;word-break:break-word;min-width:88px;max-width:196px;line-height:1.45;}
+table.mx td.sticky1,table.mx td.sticky2{white-space:nowrap;}
+table.mx thead th{position:sticky;top:0;z-index:6;background:#3a3a43;color:#e0dcea;font-weight:700;font-size:12px;border-bottom:1px solid rgba(255,255,255,.18);}
+table.mx .sticky1{position:sticky;left:0;z-index:5;background:#2f2f37;min-width:54px;width:54px;}
+table.mx .sticky2{position:sticky;left:54px;z-index:5;background:#2f2f37;min-width:96px;width:96px;}
+table.mx thead .sticky1,table.mx thead .sticky2{z-index:7;background:#3a3a43;}
+table.mx tbody tr{background:var(--rowbg,transparent);}
+table.mx tbody tr.row-wolf{--rowbg:rgba(200,32,32,.42);}
+table.mx tbody tr.row-god{--rowbg:rgba(59,130,246,.30);}
+table.mx tbody tr.row-good{--rowbg:rgba(96,165,250,.22);}
+table.mx tbody tr.row-villager{--rowbg:rgba(255,255,255,.025);}
+table.mx tbody tr.row-neutral{--rowbg:rgba(168,85,247,.32);}
+table.mx tbody tr.dead td:not(.sticky1):not(.sticky2){opacity:.45;}
+table.mx tbody tr.dead .prole,table.mx tbody tr.dead .pname{text-decoration:line-through;text-decoration-color:rgba(255,255,255,.4);}
+table.mx td.pname{font-weight:800;}
+table.mx td.prole{font-weight:700;}
+table.mx tr.wolf-team{background:rgba(200,32,32,.55);font-weight:700;color:#fff;}
+table.mx tr.result-row{background:rgba(255,255,255,.05);}
+table.mx tr.result-row td{font-weight:700;color:#fca5a5;}
+table.mx tr.result-row td.calm{color:#86efac;}
+table.mx .cell-empty{color:rgba(255,255,255,.2);}
+table.mx .mx-role-sub{display:block;font-size:9.5px;color:var(--muted);font-weight:500;line-height:1.15;}
+
+/* ---------- 右侧操作区 ---------- */
+.ops{flex:0 0 25%;width:25%;min-width:206px;max-width:340px;display:flex;flex-direction:column;min-height:0;
+  background:rgba(16,16,21,.42);border-left:1px solid rgba(255,255,255,.11);}
+.ops-head{flex:0 0 auto;padding:9px 11px 8px;border-bottom:1px solid rgba(255,255,255,.08);}
+.ops-step{display:flex;align-items:center;gap:6px;font-size:10px;letter-spacing:1.2px;color:var(--muted);font-weight:700;}
+.ops-step .seg{display:flex;gap:2px;margin-left:auto;}
+.ops-step .seg i{width:10px;height:3px;border-radius:2px;background:rgba(255,255,255,.12);}
+.ops-step .seg i.done{background:#4ade80;}
+.ops-step .seg i.now{background:var(--gold);}
+.ops-title{display:flex;align-items:center;gap:6px;font-size:16px;font-weight:800;color:var(--gold);margin-top:5px;letter-spacing:.3px;}
+.ops-body{flex:1;min-height:0;overflow-y:auto;padding:8px 10px 6px;-webkit-overflow-scrolling:touch;}
+.msg{font-size:11px;line-height:1.5;padding:7px 9px;border-radius:9px;margin-bottom:8px;border:1px solid transparent;}
+.msg.danger{background:rgba(248,113,113,.09);border-color:rgba(248,113,113,.3);color:#fca5a5;}
+.msg.info{background:rgba(96,165,250,.09);border-color:rgba(96,165,250,.3);color:#9cc9ff;}
+.msg.ok{background:rgba(74,222,128,.09);border-color:rgba(74,222,128,.3);color:#86efac;}
+.msg.warn{background:rgba(251,191,36,.09);border-color:rgba(251,191,36,.3);color:#fcd34d;}
+.msg b{color:#fff;}
+.sec{display:flex;align-items:center;gap:5px;font-size:10px;font-weight:800;letter-spacing:1px;color:var(--muted);margin:8px 0 5px;}
+.sec:first-child{margin-top:0;}
+.sec .cnt{margin-left:auto;font-weight:600;color:rgba(255,255,255,.45);letter-spacing:0;}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:5px;}
+.opts.one{grid-template-columns:1fr;}
+.opts.dim{opacity:.32;pointer-events:none;filter:saturate(.4);}
+.opt{display:flex;align-items:center;gap:5px;padding:6px 7px;border-radius:9px;font-size:11.5px;line-height:1.15;
+  background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.08);min-width:0;cursor:pointer;color:var(--text);text-align:left;width:100%;}
+.opt .pn{font-weight:800;font-variant-numeric:tabular-nums;flex:0 0 auto;}
+.opt .r{font-weight:700;font-size:10.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;}
+.opt .ico{margin-left:auto;font-size:10px;flex:0 0 auto;}
+.opt.sel{background:rgba(240,198,116,.15);border-color:rgba(240,198,116,.6);}
+.opt.sel .pn{color:var(--gold);}
+.opt.dis{opacity:.3;text-decoration:line-through;pointer-events:none;}
+.opt.dead-opt{opacity:.62;}
+.opt.dead-opt .pn{text-decoration:line-through;}
+.opt.die{background:rgba(248,113,113,.12);border-color:rgba(248,113,113,.45);}
+.opt.die .pn,.opt.die .r{color:#fca5a5!important;}
+.opt.full{grid-column:1 / -1;}
+.ops-foot{flex:0 0 auto;padding:8px 10px calc(9px + var(--safe-b));border-top:1px solid rgba(255,255,255,.08);
+  display:flex;flex-direction:column;gap:6px;}
+.btn-pri{width:100%;border:none;border-radius:11px;padding:10px 8px;font-size:13px;font-weight:800;color:#1a1526;
+  background:linear-gradient(135deg,#f8e2a0,#f0b95e);box-shadow:0 6px 16px rgba(240,185,94,.22);cursor:pointer;}
+.btn-pri:active:not(:disabled){transform:scale(.97);}
+.btn-pri:disabled{background:rgba(255,255,255,.08);color:rgba(255,255,255,.3);box-shadow:none;cursor:not-allowed;}
+.btn-ghost{width:100%;border:1px solid rgba(255,255,255,.15);border-radius:10px;padding:8px;font-size:11.5px;font-weight:700;
+  background:rgba(255,255,255,.05);color:var(--muted);cursor:pointer;}
+.quick{display:flex;gap:5px;}
+.qbtn{flex:1;display:flex;align-items:center;justify-content:center;gap:3px;padding:6px 3px;border-radius:9px;font-size:10.5px;font-weight:700;
+  border:1px solid rgba(255,255,255,.13);background:rgba(255,255,255,.05);color:var(--muted);cursor:pointer;white-space:nowrap;}
+.qbtn.duel{color:#fbbf24;border-color:rgba(251,191,36,.38);background:rgba(251,191,36,.09);}
+.qbtn.boom{color:#fb7185;border-color:rgba(251,113,133,.4);background:rgba(251,113,133,.09);}
+.qbtn:disabled{opacity:.3;cursor:not-allowed;}
+.qbtn:active:not(:disabled){transform:scale(.96);}
+.step-hint{font-size:9.5px;color:rgba(255,255,255,.36);text-align:center;letter-spacing:.4px;line-height:1.5;}
+.reason-box{padding:8px 9px;border-radius:9px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.05);
+  font-size:11.5px;line-height:1.5;color:var(--text);margin-top:4px;}
+.inp{width:100%;padding:8px 9px;border-radius:9px;border:1px solid rgba(255,255,255,.14);
+  background:rgba(255,255,255,.05);color:var(--text);font-size:12px;font-family:inherit;outline:none;}
+.inp:focus{border-color:rgba(240,198,116,.5);}
+.settle-box{text-align:center;padding:6px 0 12px;}
+.settle-winner{font-size:24px;font-weight:800;letter-spacing:2px;margin-bottom:8px;}
+.settle-reason{font-size:12px;color:var(--muted);line-height:1.6;}
+.rule-doc{font-size:12.5px;line-height:1.75;}
+.rule-doc h3{font-size:13px;color:var(--gold);margin:14px 0 5px;}
+.rule-doc h3:first-child{margin-top:0;}
+.rule-doc p{margin:4px 0;color:#cfcbe0;}
+.rule-doc b{color:var(--text);}
+.rule-doc ul{margin:4px 0;padding-left:18px;color:#cfcbe0;}
+.rule-doc li{margin:2px 0;}
+
+/* ============================================================
+   四、弹窗（仅规则查阅 / 未查看提醒）
+   ============================================================ */
+.overlay{position:absolute;inset:0;z-index:100;background:rgba(15,15,20,.72);display:flex;align-items:center;justify-content:center;padding:16px;
+  -webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);}
+.modal{width:min(680px,86vw);max-height:88%;display:flex;flex-direction:column;
+  background:linear-gradient(170deg,#3a3a44,#2c2c35);border:1px solid rgba(255,255,255,.16);
+  border-radius:18px;box-shadow:0 24px 60px rgba(0,0,0,.5);overflow:hidden;}
+.modal-t{padding:12px 16px 9px;font-size:14.5px;font-weight:800;color:var(--gold);border-bottom:1px solid rgba(255,255,255,.07);flex:0 0 auto;}
+.modal-b{padding:12px 16px;overflow-y:auto;flex:1;min-height:0;font-size:12.5px;line-height:1.65;color:#e9e6f0;}
+.modal-b::-webkit-scrollbar{width:5px;}
+.modal-b::-webkit-scrollbar-thumb{background:rgba(255,255,255,.16);border-radius:3px;}
+.modal-f{padding:9px 16px calc(10px + var(--safe-b));display:flex;gap:8px;border-top:1px solid rgba(255,255,255,.07);flex:0 0 auto;}
+.modal-f button{flex:1;padding:9px;border-radius:10px;font-size:13px;font-weight:700;cursor:pointer;border:1px solid var(--border);
+  background:rgba(255,255,255,.06);color:var(--text);}
+.modal-f button.pri{background:linear-gradient(135deg,#f8e2a0,#f0b95e);color:#1a1526;border:none;}
+.modal.small{width:min(380px,86vw);}
+.modal.small .modal-f button{flex:1;}
+.modal .notice-warn{color:#fcd34d;}
+
+/* ============================================================
+   五、矮横屏（逻辑高度 ≤ 480，如 844×390 / 800×360）
+   ============================================================ */
+html.short .top{height:38px;padding:4px 9px;gap:7px;}
+html.short .logo{width:24px;height:24px;font-size:14px;border-radius:7px;}
+html.short .brand{font-size:11.5px;}
+html.short .phase-pill{font-size:10px;padding:3px 8px;}
+html.short .stats{font-size:10px;gap:6px;}
+html.short .stats .s b{font-size:11px;}
+html.short .timer{font-size:12px;}
+html.short .top-btn{padding:4px 7px;font-size:10px;}
+html.short .ledger-bar{padding:3px 9px 0;}
+html.short .ledger-title{font-size:9.5px;}
+html.short .view-switch button{font-size:9.5px;padding:2px 8px;}
+html.short .roster{flex-wrap:nowrap;overflow-x:auto;padding:4px 9px 2px;gap:4px;scrollbar-width:none;}
+html.short .roster::-webkit-scrollbar{display:none;}
+html.short .pchip{padding:2px 6px;font-size:10px;flex:0 0 auto;}
+html.short .ledger-scroll{padding:4px 9px 8px;gap:7px;}
+html.short .side{padding:6px 8px 7px;border-radius:11px;}
+html.short .side-h{font-size:11px;margin-bottom:4px;}
+html.short .chip{font-size:10px;padding:2px 5px;}
+html.short .dayline{font-size:10.5px;margin-bottom:2px;}
+html.short .dchip{font-size:10px;padding:2px 6px;}
+html.short .ghost-card{padding:7px;font-size:10px;}
+html.short .ops-head{padding:6px 9px 6px;}
+html.short .ops-title{font-size:13.5px;margin-top:3px;}
+html.short .ops-step{font-size:9px;}
+html.short .ops-step .seg i{width:8px;}
+html.short .ops-body{padding:6px 8px 4px;}
+html.short .msg{font-size:10px;padding:5px 7px;margin-bottom:6px;}
+html.short .sec{font-size:9px;margin:6px 0 4px;}
+html.short .opt{font-size:10.5px;padding:5px 6px;gap:4px;border-radius:8px;}
+html.short .opt .r{font-size:9.5px;}
+html.short .ops-foot{padding:6px 8px calc(7px + var(--safe-b));gap:5px;}
+html.short .btn-pri{padding:8px;font-size:12px;}
+html.short .btn-ghost{padding:6px;font-size:10.5px;}
+html.short .qbtn{font-size:9.5px;padding:5px 2px;}
+html.short .step-hint{font-size:8.5px;}
+html.short .timer,.html.short .inp{font-size:11px;}
+html.short .inp{padding:6px 8px;}
+html.short .settle-winner{font-size:20px;}
+html.short .rule-doc{font-size:11.5px;line-height:1.65;}
+html.short .rule-doc h3{font-size:12.5px;margin:10px 0 4px;}
+html.short .modal{width:min(620px,86vw);}
+html.short .modal-t{padding:9px 14px 7px;font-size:13px;}
+html.short .modal-b{padding:9px 14px;font-size:11.5px;}
+html.short .modal-f{padding:7px 14px calc(8px + var(--safe-b));}
+html.short .modal-f button{padding:7px;font-size:12px;}
+html.short .deal-top{padding:6px 12px 0;}
+html.short .deal-stage{padding:4px 10px;gap:10px;}
+html.short .deal-bottom{padding:4px 12px calc(7px + var(--safe-b));}
+html.short .card{height:min(100%,250px);}
+html.short .face.back .num{font-size:36px;}
+html.short .f-icon{font-size:26px;}
+html.short .f-name{font-size:14px;}
+html.short .ghost-btn{padding:5px 9px;font-size:10.5px;}
+html.short .deck-grid{gap:6px;padding:6px 12px;}
+html.short .deal-grid{padding:6px 12px;gap:6px;grid-template-columns:repeat(auto-fill,minmax(94px,1fr));}
+html.short .dcard{padding:5px 4px;}
+html.short .dcard .di{font-size:17px;}
+html.short .dcard .dr{font-size:11.5px;}
+/* 配置页矮屏 */
+html.short #view-setup{padding:5px 14px calc(54px + var(--safe-b));grid-template-columns:1fr 1fr;grid-template-rows:auto auto 1fr;}
+html.short #view-setup header{grid-column:1/-1;grid-row:1;margin-bottom:2px;}
+html.short #view-setup h1{font-size:15px;margin:0 0 2px;}
+html.short #view-setup .sub{display:none;}
+html.short .setup-left{display:contents;}
+html.short .panel-players{grid-column:1;grid-row:2;align-self:start;margin:0 8px 8px 0;padding:7px 10px;}
+html.short .panel-mode{grid-column:2;grid-row:2;align-self:start;margin:0 0 8px 0;padding:7px 10px;}
+html.short .panel-title{font-size:10px;margin-bottom:4px;letter-spacing:1px;}
+html.short .player-ctrl{gap:10px;}
+html.short .step{width:30px;height:30px;border-radius:9px;font-size:15px;}
+html.short .pnum b{font-size:22px;}
+html.short .mode-btn{padding:6px;font-size:12px;}
+html.short .mode-desc{display:none;}
+html.short #roleGroups{grid-column:1/-1;grid-row:3;}
+html.short #roleGroups .group{margin-bottom:2px;}
+html.short #roleGroups .group-title{margin-bottom:3px;font-size:10.5px;}
+html.short .role-list,html.short .role-list.grid2{gap:5px;}
+html.short .role-row{padding:2px 6px;border-radius:9px;}
+html.short .role-icon{flex:0 0 21px;width:21px;height:21px;font-size:11px;}
+html.short .role-name{font-size:11.5px;}
+html.short .cnt-btn{width:17px;height:17px;font-size:11px;}
+html.short .cnt{font-size:11px;min-width:11px;}
+html.short .bar{padding:7px 14px calc(7px + var(--safe-b));}
+html.short .bar-num{font-size:15px;}
+html.short .primary{padding:9px 16px;font-size:13px;}
+html.short .rules-open{width:36px;height:36px;font-size:14px;border-radius:10px;}
+html.short table.mx{font-size:11px;}
+html.short table.mx th,html.short table.mx td{padding:5px 7px;}
+html.short .side.placeholder{min-height:40px;font-size:10px;}
+
+
+</style>
+</head>
+<body>
+<div id="rot">
+ <div id="app">
+
+  <!-- ======================= 一、配置页 ======================= -->
+  <div id="view-setup" class="view">
+    <header>
+      <h1>狼人杀 · 法官板</h1>
+      <p class="sub">发牌 · 法官记录 · 多身份 · 机械狼 · 丘比特</p>
+    </header>
+
+    <div class="setup-left">
+      <div class="panel panel-players">
+        <div class="panel-title">玩家数量</div>
+        <div class="player-ctrl">
+          <button class="step" id="pMinus" type="button">−</button>
+          <div class="pnum"><b id="playerCount">9</b><span>人</span></div>
+          <button class="step" id="pPlus" type="button">+</button>
+        </div>
+      </div>
+
+      <div class="panel panel-mode">
+        <div class="panel-title">阵营配置</div>
+        <div class="mode-ctrl">
+          <button class="mode-btn active" id="mode-btn" type="button">屠边</button>
+        </div>
+        <div class="mode-desc" id="modeDesc"></div>
+      </div>
+    </div>
+
+    <div id="roleGroups"></div>
+
+    <div class="bar">
+      <button class="rules-open rules-trigger" type="button" aria-label="规则">📖</button>
+      <div class="bar-info">
+        <div class="bar-num">已配 <b id="totalNum">9</b> / <span id="needNum">9</span> 人</div>
+        <div class="bar-label" id="hint"></div>
+      </div>
+      <button class="primary" id="startBtn" type="button">开始发牌</button>
+    </div>
+  </div>
+
+  <!-- ======================= 二、发牌页 ======================= -->
+  <div id="view-deal" class="view" hidden>
+    <!-- 逐张查看 -->
+    <div id="dealSingle" class="deal">
+      <div class="deal-top">
+        <span id="dealProgress">1 / 9</span>
+        <span class="deal-title">狼人杀 · 发牌</span>
+        <button class="ghost-btn" id="flipAllBtn" type="button">🃏 全部翻开</button>
+      </div>
+      <div class="deal-stage">
+        <button class="nav-btn" id="prevBtn" type="button" aria-label="上一位">‹</button>
+        <div class="card-wrap">
+          <div class="card" id="dealCard">
+            <div class="card-inner">
+              <div class="face back">
+                <span class="num" id="backNum">1</span>
+                <span class="lbl">点击查看身份</span>
+              </div>
+              <div class="face front" id="frontFace">
+                <div class="f-icon" id="fIcon">🧑‍🌾</div>
+                <div class="f-name" id="fName">平民</div>
+                <div class="f-camp" id="fCamp">平民阵营</div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <button class="nav-btn" id="nextBtn" type="button" aria-label="下一位">›</button>
+      </div>
+      <div class="deal-bottom">
+        <span id="dealHint">点击卡片查看身份 · 也可左右滑动</span>
+        <span class="viewed-pill" id="dealViewed">已查看 0 / 9</span>
+        <button class="rules-open rules-trigger" type="button" aria-label="规则">📖</button>
+        <button class="primary" id="startGameBtn" type="button">开始对局</button>
+      </div>
+    </div>
+
+    <!-- 全部翻开 -->
+    <div id="dealAll" class="deal" hidden>
+      <div class="deal-top">
+        <span id="dealAllCount">9 人</span>
+        <span class="deal-title">全部身份一览</span>
+        <button class="ghost-btn" id="backSingleBtn" type="button">← 返回逐张查看</button>
+      </div>
+      <div class="deal-grid" id="dealGrid"></div>
+      <div class="deal-bottom">
+        <span id="dealHint2">全部身份已展开，交给法官后进入记录板</span>
+        <span class="viewed-pill" id="dealViewed2">已查看 9 / 9</span>
+        <button class="rules-open rules-trigger" type="button" aria-label="规则">📖</button>
+        <button class="primary" id="startGameBtn2" type="button">开始对局</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================= 三、记录板 ======================= -->
+  <div id="view-board" class="view" hidden>
+    <div class="top" id="boardTop"></div>
+    <div class="main">
+      <div class="ledger">
+        <div class="ledger-bar">
+          <span class="ledger-title">对局记录</span>
+          <div class="view-switch" id="viewSwitch">
+            <button type="button" data-v="cards" class="on">卡片</button>
+            <button type="button" data-v="matrix">矩阵</button>
+          </div>
+        </div>
+        <div class="roster" id="roster"></div>
+        <div class="ledger-scroll" id="ledgerScroll"></div>
+        <div class="matrix-scroll" id="matrixScroll" hidden><table class="mx" id="matrixTable"></table></div>
+      </div>
+      <div class="ops" id="ops"></div>
+    </div>
+  </div>
+
+  <!-- ======================= 弹窗（规则 / 提醒） ======================= -->
+  <div id="modalOverlay" class="overlay" hidden>
+    <div class="modal" id="modalBox">
+      <div class="modal-t" id="modalTitle"></div>
+      <div class="modal-b" id="modalBody"></div>
+      <div class="modal-f" id="modalFoot"></div>
+    </div>
+  </div>
+
+ </div>
+</div>
+<script>
+/* ============================================================
+   狼人杀法官板 v2
+   包名：com.angames.werewolf.li   作者：Liue
+   单页应用：配置 → 发牌 → 记录板（左侧 3/4 记录 + 右侧 1/4 当前操作）
+   ============================================================ */
+'use strict';
+
+/* ======================= 基础工具 ======================= */
+var $ = function (id) { return document.getElementById(id); };
+function esc(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+    return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+  });
+}
+function clone(o) { return JSON.parse(JSON.stringify(o)); }
+function pad2(n) { return (n < 10 ? '0' : '') + n; }
+function has(o, k) { return Object.prototype.hasOwnProperty.call(o, k); }
+
+/* ======================= 角色常量 ======================= */
+var ROLES = {
+  villager:    { name: '平民',   icon: '🧑‍🌾', camp: 'villager', color: '#34d399', desc: '没有技能，靠推理与投票' },
+  seer:        { name: '预言家', icon: '🔮', camp: 'god', color: '#60a5fa', desc: '每晚查验一人阵营（狼人/好人）' },
+  witch:       { name: '女巫',   icon: '🧪', camp: 'god', color: '#a78bfa', desc: '解药与毒药各一瓶，同夜只能用一种' },
+  guard:       { name: '守卫',   icon: '🛡️', camp: 'god', color: '#38bdf8', desc: '每晚守护一人，不能连续两晚守同一人' },
+  knight:      { name: '骑士',   icon: '⚔️', camp: 'god', color: '#fbbf24', desc: '白天可决斗一名玩家（每局一次）' },
+  girl:        { name: '小女孩', icon: '👧', camp: 'god', color: '#f472b6', desc: '夜晚偷看（法官自行处理，程序不提醒）' },
+  medium:      { name: '通灵师', icon: '👻', camp: 'god', color: '#c084fc', desc: '每晚查看一名玩家的具体身份' },
+  gravedigger: { name: '守墓人', icon: '⚰️', camp: 'god', color: '#94a3b8', desc: '每晚查看一名出局玩家的具体身份' },
+  hunter:      { name: '猎人',   icon: '🎯', camp: 'god', color: '#fb923c', desc: '出局时可开枪带走一人（被毒除外）' },
+  wolf:        { name: '狼人',   icon: '🐺', camp: 'wolf', color: '#ef4444', desc: '每晚与狼队共同刀人' },
+  wolfking:    { name: '狼王',   icon: '👑', camp: 'wolf', color: '#dc2626', desc: '出局时可开枪带走一人（被毒除外）' },
+  whitewolf:   { name: '白狼王', icon: '💥', camp: 'wolf', color: '#f43f5e', desc: '白天可自爆并带走一人' },
+  mechwolf:    { name: '机械狼', icon: '🤖', camp: 'wolf', color: '#b91c1c', desc: '首夜学习一名玩家的身份并复制技能' },
+  cupid:       { name: '丘比特', icon: '💘', camp: 'neutral', color: '#e879f9', desc: '首夜连接两名玩家成为情侣' }
+};
+var GROUPS = [
+  { key: 'villager', name: '平民阵营', color: '#34d399', roles: ['villager'] },
+  { key: 'god', name: '神职阵营', color: '#60a5fa', roles: ['seer', 'witch', 'guard', 'knight', 'girl', 'medium', 'gravedigger', 'hunter'] },
+  { key: 'wolf', name: '狼人阵营', color: '#ef4444', roles: ['wolf', 'wolfking', 'whitewolf', 'mechwolf'] },
+  { key: 'neutral', name: '中立阵营', color: '#e879f9', roles: ['cupid'] }
+];
+var CAMP_NAMES = { god: '神职', villager: '平民', wolf: '狼人', neutral: '中立', good: '好人' };
+var WIN_NAMES = { wolf: '狼人阵营', good: '好人阵营', neutral: '中立阵营' };
+var WIN_COLORS = { wolf: '#f87171', good: '#60a5fa', neutral: '#d8a4ff' };
+var DEFAULT_COUNTS = { villager: 3, seer: 1, witch: 1, guard: 1, wolf: 3 };
+var MIN_PLAYERS = 3, MAX_PLAYERS = 24, SAVE_KEY = 'wwh_langrensha_v2';
+var DAY_K = { sheriff: '警长', announce: '公布', vote: '放逐', gun: '开枪', duel: '决斗', explode: '自爆', pass: '警徽' };
+
+/* ======================= 运行状态 ======================= */
+var G = null;           // 对局状态（会被整体快照 / 恢复）
+var S = null;           // 配置
+var DEAL = null;        // 发牌状态
+var undoStack = [];     // 撤销快照
+var viewMode = 'cards'; // 'cards' | 'matrix'（不入快照）
+var lastLedgerKey = '';
+
+/* ======================= 配置页 ======================= */
+function loadS() {
+  var s = null;
+  try { s = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); } catch (e) { s = null; }
+  S = { n: 9, mode: 'tubian', counts: Object.assign({}, DEFAULT_COUNTS) };
+  if (s && typeof s === 'object') {
+    if (Number.isFinite(s.n)) S.n = Math.min(MAX_PLAYERS, Math.max(MIN_PLAYERS, Math.round(s.n)));
+    if (s.mode === 'tubian' || s.mode === 'tucheng') S.mode = s.mode;
+    if (s.counts && typeof s.counts === 'object') {
+      var c = {};
+      Object.keys(ROLES).forEach(function (rid) {
+        var v = s.counts[rid];
+        c[rid] = Number.isFinite(v) ? Math.min(24, Math.max(0, Math.round(v))) : 0;
+      });
+      S.counts = c;
+    }
+  }
+}
+function saveS() {
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) {}
+}
+function validateSetup() {
+  var total = 0, wolves = 0;
+  Object.keys(S.counts).forEach(function (k) { total += S.counts[k] || 0; });
+  GROUPS.forEach(function (g) {
+    g.roles.forEach(function (rid) { if (ROLES[rid].camp === 'wolf') wolves += S.counts[rid] || 0; });
+  });
+  if (total < S.n) return { ok: false, msg: '还需 ' + (S.n - total) + ' 名角色', cls: 'warn' };
+  if (total > S.n) return { ok: false, msg: '超出 ' + (total - S.n) + ' 名，请减少', cls: 'warn' };
+  if (wolves === 0) return { ok: false, msg: '至少需要 1 名狼人阵营角色', cls: 'warn' };
+  return { ok: true, msg: '可以开始发牌', cls: 'ok' };
+}
+function renderSetup() {
+  $('playerCount').textContent = S.n;
+  $('mode-btn').textContent = S.mode === 'tubian' ? '屠边' : '屠城';
+  $('modeDesc').textContent = S.mode === 'tubian'
+    ? '屠边：神职全部出局 或 平民全部出局 → 狼人胜利。'
+    : '屠城：神职与平民全部出局，或存活好人 ≤ 1 → 狼人胜利。';
+  var html = '';
+  GROUPS.forEach(function (g) {
+    html += '<div class="group"><div class="group-title"><i style="background:' + g.color + '"></i>' + g.name + '</div><div class="role-list grid2">';
+    g.roles.forEach(function (rid) {
+      var r = ROLES[rid], c = S.counts[rid] || 0;
+      html += '<div class="role-row ' + (c > 0 ? 'has' : '') + '" style="--c:' + r.color + '" title="' + esc(r.desc) + '">' +
+        '<span class="role-icon">' + r.icon + '</span>' +
+        '<div class="role-info"><div class="role-name">' + r.name + '</div></div>' +
+        '<div class="counter">' +
+          '<button type="button" class="cnt-btn" data-act="dec" data-rid="' + rid + '">−</button>' +
+          '<span class="cnt">' + c + '</span>' +
+          '<button type="button" class="cnt-btn" data-act="inc" data-rid="' + rid + '">+</button>' +
+        '</div></div>';
+    });
+    html += '</div></div>';
+  });
+  $('roleGroups').innerHTML = html;
+  var total = 0;
+  Object.keys(S.counts).forEach(function (k) { total += S.counts[k] || 0; });
+  $('totalNum').textContent = total;
+  $('needNum').textContent = S.n;
+  var v = validateSetup();
+  var hint = $('hint');
+  hint.textContent = v.msg;
+  hint.className = 'bar-label ' + v.cls;
+  $('startBtn').disabled = !v.ok;
+}
+
+/* ======================= 发牌页 ======================= */
+function startDeal() {
+  var pool = [];
+  GROUPS.forEach(function (g) {
+    g.roles.forEach(function (rid) {
+      for (var i = 0; i < (S.counts[rid] || 0); i++) pool.push(rid);
+    });
+  });
+  for (var i = pool.length - 1; i > 0; i--) {
+    var j = Math.floor(Math.random() * (i + 1));
+    var t = pool[i]; pool[i] = pool[j]; pool[j] = t;
+  }
+  DEAL = { cards: pool.map(function (rid, i) { return { playerId: i + 1, roleId: rid, viewed: false }; }), idx: 0, flipped: false, showAll: false };
+  showView('deal');
+  renderDeal();
+}
+function dealViewedCount() {
+  var n = 0;
+  DEAL.cards.forEach(function (c) { if (c.viewed) n++; });
+  return n;
+}
+function renderDeal() {
+  var len = DEAL.cards.length, viewed = dealViewedCount(), unviewed = len - viewed;
+  var single = !DEAL.showAll;
+  $('dealSingle').hidden = !single;
+  $('dealAll').hidden = single;
+  var sText = viewed >= len ? '开始对局' : '开始对局（' + unviewed + ' 人未看）';
+  $('startGameBtn').textContent = sText;
+  $('startGameBtn2').textContent = sText;
+
+  if (single) {
+    var c = DEAL.cards[DEAL.idx], role = ROLES[c.roleId];
+    $('dealProgress').textContent = (DEAL.idx + 1) + ' / ' + len;
+    $('dealCard').classList.toggle('flipped', DEAL.flipped);
+    $('backNum').textContent = c.playerId;
+    $('frontFace').style.setProperty('--c', role.color);
+    $('fIcon').textContent = role.icon;
+    $('fName').textContent = role.name;
+    $('fCamp').textContent = CAMP_NAMES[role.camp] + '身份';
+    $('dealViewed').textContent = '已查看 ' + viewed + ' / ' + len;
+    $('prevBtn').disabled = DEAL.idx <= 0;
+    $('nextBtn').disabled = DEAL.idx >= len - 1;
+  } else {
+    $('dealAllCount').textContent = len + ' 人 · 未看 ' + unviewed;
+    $('dealViewed2').textContent = '已查看 ' + viewed + ' / ' + len;
+    var gh = '';
+    DEAL.cards.forEach(function (card) {
+      var role = ROLES[card.roleId];
+      gh += '<div class="dcard ' + role.camp + '" style="--c:' + role.color + '">' +
+        '<span class="dn">' + card.playerId + '号</span>' +
+        '<span class="di">' + role.icon + '</span>' +
+        '<span class="dr">' + role.name + '</span>' +
+        '<span class="dc">' + CAMP_NAMES[role.camp] + '</span></div>';
+    });
+    $('dealGrid').innerHTML = gh;
+  }
+}
+function flipCard() {
+  if (!DEAL || DEAL.showAll) return;
+  DEAL.flipped = !DEAL.flipped;
+  if (DEAL.flipped) DEAL.cards[DEAL.idx].viewed = true;
+  renderDeal();
+}
+function dealNav(delta) {
+  if (!DEAL || DEAL.showAll) return;
+  var n = Math.min(DEAL.cards.length - 1, Math.max(0, DEAL.idx + delta));
+  if (n !== DEAL.idx) { DEAL.idx = n; DEAL.flipped = false; renderDeal(); }
+}
+function openUnviewedRemind() {
+  var unviewed = DEAL.cards.length - dealViewedCount();
+  openDialog('还有玩家未查看身份',
+    '<p>还有 <b class="notice-warn">' + unviewed + ' 位</b>玩家没有翻看自己的身份牌。</p><p>确定要直接开始对局吗？开始后身份牌将不再显示。</p>',
+    [
+      { text: '继续查看', act: function () { closeDialog(); } },
+      { text: '仍然开始', pri: true, act: function () { closeDialog(); startGameFromDeal(); } }
+    ],
+    { small: true });
+}
+function tryStartGame() {
+  if (dealViewedCount() < DEAL.cards.length) openUnviewedRemind();
+  else startGameFromDeal();
+}
+
+/* ======================= 弹窗（规则 / 提醒） ======================= */
+function openDialog(title, html, buttons, opts) {
+  opts = opts || {};
+  $('modalTitle').textContent = title;
+  var body = $('modalBody');
+  body.className = 'modal-b' + (opts.doc ? ' rule-doc' : '');
+  body.innerHTML = html;
+  body.scrollTop = 0;
+  $('modalBox').className = 'modal' + (opts.small ? ' small' : '');
+  var foot = $('modalFoot');
+  foot.innerHTML = '';
+  (buttons || []).forEach(function (b) {
+    var el = document.createElement('button');
+    el.type = 'button';
+    if (b.pri) el.className = 'pri';
+    el.textContent = b.text;
+    el.onclick = function () { if (b.act) b.act(); };
+    foot.appendChild(el);
+  });
+  $('modalOverlay').hidden = false;
+}
+function closeDialog() { $('modalOverlay').hidden = true; }
+
+var RULES_HTML = [
+  '<h3>一、夜晚流程</h3>',
+  '<p>每晚顺序：机械狼（首夜先学身份，学完当夜即可行动；之后每晚最先）→ 丘比特（仅首夜）→ 守卫 → 狼队 → 女巫 → 预言家 → 通灵师 → 守墓人。</p>',
+  '<p>同一身份有多张时按玩家号从小到大依次行动；已出局角色自动跳过。小女孩由法官自行处理，程序不提醒、不记录。</p>',
+  '<h3>二、守卫</h3>',
+  '<p>每晚可守护一名存活玩家（可守自己），也可空守；不能连续两晚守护同一人，空守后下一晚不受限制。守住的目标当晚不会被狼刀杀死；不存在“奶穿”——同时被守护与被女巫救治仍然存活。多个守卫 / 机械狼守卫各自独立记录。</p>',
+  '<h3>三、女巫</h3>',
+  '<p>解药、毒药各一瓶，<b>同一夜只能使用其中一种</b>。女巫能看到当晚<b>所有被袭击者</b>（狼队刀与机械狼独立刀），解药只能救其中一人；任何一晚都可以自救，也可以毒自己。</p>',
+  '<p>解药使用后，女巫无法再得知每晚谁被袭击。被毒者必死且不能开枪；毒药无视守护与解药。</p>',
+  '<h3>四、预言家 / 通灵师 / 守墓人</h3>',
+  '<p>预言家每晚查验一名存活玩家的<b>基础阵营</b>：底牌为狼 → “狼人”，否则 → “好人”（人狼恋的狼仍显示狼人）。</p>',
+  '<p>通灵师每晚查看一名玩家（存活或已出局均可）的底牌具体身份。守墓人每晚查看一名已出局玩家的底牌具体身份；没有死者时自动跳过。查验只获取信息，不改变存活与阵营；查验到狼人 ≠ 狼人出局。</p>',
+  '<h3>五、机械狼</h3>',
+  '<p>首夜第一个睁眼，选择一名玩家学习其身份，学完当夜即可使用该技能；之后每晚第一个行动，不与狼队一起。</p>',
+  '<ul>',
+  '<li>学到 普通狼 / 狼王 / 白狼王：每晚独立刀一人（可空刀），与狼队同时结算，一晚最多两刀。</li>',
+  '<li>学到 狼王 / 猎人：出局时可开枪；学到 白狼王：白天可自爆；学到 骑士：白天可决斗。</li>',
+  '<li>学到 女巫：独立解药、毒药各一瓶，规则同女巫。</li>',
+  '<li>学到 守卫：独立记录连守限制，与真守卫互不影响。</li>',
+  '<li>学到 预言家 / 通灵师 / 守墓人：同技能。</li>',
+  '<li>学到 丘比特：首夜连接两名情侣，二人与机械狼同归狼人阵营；机械狼死亡不触发殉情。</li>',
+  '<li>学到 平民 / 小女孩：无主动技能。</li>',
+  '</ul>',
+  '<h3>六、丘比特与情侣</h3>',
+  '<p>首夜连接两名存活玩家成为情侣（可为任意两人，可含丘比特自己，不能重复）。</p>',
+  '<ul>',
+  '<li>两人同为好人 → 丘比特并入好人阵营；两人同为狼人 → 丘比特并入狼人阵营；</li>',
+  '<li>一好一狼 → 情侣二人与丘比特均变为中立（人狼恋中的狼夜里仍随狼队刀人）；</li>',
+  '<li>被连者包含丘比特自己或其它中立身份时，只建立殉情关系，阵营不变。</li>',
+  '</ul>',
+  '<p>任何死因（刀、毒、放逐、决斗、自爆、开枪、殉情）都会让另一方殉情并连锁处理；丘比特死亡时，自己所连的情侣殉情；机械狼学丘比特所连情侣不因机械狼死亡而殉情。场上可同时存在两对情侣。</p>',
+  '<h3>七、猎人 / 狼王 / 白狼王</h3>',
+  '<p>猎人、狼王（以及学到猎人 / 狼王的机械狼）出局时可开枪带走一名存活玩家或不开枪；<b>只有被毒杀不能开枪</b>，其余死因（含殉情）都可以开枪；每名角色仅一次。</p>',
+  '<p>白狼王白天任意时刻可自爆（含警长竞选阶段）：白狼王出局并带走一名玩家（可不带人），然后跳过当天剩余流程直接进入下一夜；若有人因此出局，先结算开枪。若警长在此过程中死亡，进入夜晚前先处理警徽。</p>',
+  '<h3>八、骑士决斗</h3>',
+  '<p>每名骑士每局可决斗一次，限白天（警长竞选进行中不可用；已出局不可用）。目标当前阵营为狼人 → 目标出局；否则骑士反噬出局。决斗后跳过当天剩余流程直接进入下一夜；警长死亡先处理警徽。</p>',
+  '<h3>九、白天流程</h3>',
+  '<p>第 1 天：警长竞选（法官直接指定或“无警长”）→ 公布夜晚结果 → 死亡开枪 → 放逐（法官直接指定或“无人出局”）→ 死亡开枪 → 警徽传递或撕毁 → 第 2 夜。</p>',
+  '<p>第 2 天起：公布夜晚结果 → 死亡开枪 → 放逐 → 死亡开枪 → 警徽传递 → 下一夜。警长只竞选一次；放逐不计票。警长死亡（无论夜里或白天）在当天流程末尾传递警徽或撕毁。</p>',
+  '<h3>十、胜负条件</h3>',
+  '<ul>',
+  '<li>屠边：神职全部出局 或 平民全部出局 → 狼人胜利。</li>',
+  '<li>屠城：神职与平民全部出局，或存活好人 ≤ 1 → 狼人胜利（并入好人阵营的丘比特算好人）。</li>',
+  '<li>所有狼人阵营出局 → 场上仍有存活中立则中立胜利，否则好人胜利。</li>',
+  '<li>狼人胜利条件触发时若场上仍有存活中立 → 中立胜利。</li>',
+  '</ul>',
+  '<p>每次死亡结算后自动给出可结算提示；法官可改判胜方、修改原因，也可忽略继续对局。</p>',
+  '<h3>十一、操作说明</h3>',
+  '<ul>',
+  '<li>左侧记录可在「卡片视图 / 矩阵视图」间切换（仅影响展示）。</li>',
+  '<li>夜晚结果公布前，可在核对面板点选玩家手动修正（红色 = 出局）。</li>',
+  '<li>任何操作都可用顶栏「撤销」回退；「结算」可随时手动打开。</li>',
+  '</ul>'
+].join('');
+function openRules() {
+  openDialog('狼人杀 · 规则说明', RULES_HTML, [{ text: '知道了', pri: true, act: closeDialog }], { doc: true });
+}
+
+/* ======================= 对局核心：创建 / 工具 ======================= */
+function showView(name) {
+  $('view-setup').hidden = name !== 'setup';
+  $('view-deal').hidden = name !== 'deal';
+  $('view-board').hidden = name !== 'board';
+}
+function createGame(cards) {
+  var players = cards.map(function (c) {
+    var role = ROLES[c.roleId];
+    return {
+      id: c.playerId, roleId: c.roleId, alive: true, baseCamp: role.camp,
+      isSheriff: false, deathCause: null, deathNight: null, deathDay: null, deathSeq: 0, deathByPoison: false,
+      hasShot: false, hasDueled: false, hasExploded: false,
+      witchSaveUsed: false, witchPoisonUsed: false, lastGuardTarget: 0,
+      mechRoleId: null, mechGuardedLast: 0, mechSaveUsed: false, mechPoisonUsed: false, mechLoversDone: false
+    };
+  });
+  var origCounts = { god: 0, villager: 0, wolf: 0, neutral: 0 };
+  players.forEach(function (p) { origCounts[p.baseCamp]++; });
+  return {
+    players: players, mode: S.mode, origCounts: origCounts,
+    night: 0, day: 0, over: false, winner: null, winReason: '',
+    startTime: null, endTime: null,
+    rounds: [], lovers: {}, couplePairs: [], campMap: {}, deathSeq: 0,
+    sheriffId: null, nd: null, sel: {},
+    flow: { kind: 'ready' },
+    ignoreSettleKey: '', settleDraft: null
+  };
+}
+function startGameFromDeal() {
+  undoStack = [];
+  G = createGame(DEAL.cards);
+  refreshCamps();
+  G.flow = { kind: 'ready' };
+  viewMode = 'cards';
+  showView('board');
+  render();
+}
+function restartGame() {
+  G = null; DEAL = null; undoStack = []; lastLedgerKey = '';
+  showView('setup');
+  updateOrientation();
+  renderSetup();
+}
+
+function getPlayer(id) {
+  id = +id;
+  for (var i = 0; i < G.players.length; i++) if (G.players[i].id === id) return G.players[i];
+  return null;
+}
+function alivePlayers() { return G.players.filter(function (p) { return p.alive; }); }
+function aliveOf(rid) { return G.players.filter(function (p) { return p.alive && p.roleId === rid; }).sort(function (a, b) { return a.id - b.id; }); }
+function countRole(rid) { return G.players.filter(function (p) { return p.roleId === rid; }).length; }
+function campOf(p) { return G.campMap[p.id] || p.baseCamp; }
+function isWolfSkill(rid) { return rid === 'wolf' || rid === 'wolfking' || rid === 'whitewolf'; }
+function isWolfBase(rid) { return rid === 'wolf' || rid === 'wolfking' || rid === 'whitewolf'; }
+function actorBase(p) {
+  var r = ROLES[p.roleId];
+  return countRole(p.roleId) > 1 ? r.name + p.id + '号' : r.name;
+}
+function mechActorLabel(m) {
+  var base = countRole('mechwolf') > 1 ? '机械狼' + m.id + '号' : '机械狼';
+  var rid = m.mechRoleId;
+  if (rid && !isWolfBase(rid)) return base + '（' + ROLES[rid].name + '）';
+  return base;
+}
+function roleShort(p) {
+  if (p.roleId === 'mechwolf' && p.mechRoleId) return '机械狼→' + ROLES[p.mechRoleId].name;
+  return ROLES[p.roleId].name;
+}
+function shooterName(p) {
+  if (p.roleId === 'hunter') return '猎人';
+  if (p.roleId === 'wolfking') return '狼王';
+  if (p.roleId === 'mechwolf' && p.mechRoleId === 'hunter') return '机械狼（猎人）';
+  if (p.roleId === 'mechwolf' && p.mechRoleId === 'wolfking') return '机械狼（狼王）';
+  return ROLES[p.roleId].name;
+}
+
+/* ---------- 记录写入 ---------- */
+function ensureRound(n) {
+  while (G.rounds.length < n) G.rounds.push({ day: G.rounds.length + 1, night: { actions: [], deaths: null }, dayEntries: [], dayStarted: false });
+  return G.rounds[n - 1];
+}
+function roundOf(n) { return G.rounds[n - 1] || null; }
+function logNight(obj) {
+  var r = ensureRound(G.night);
+  r.night.actions.push({
+    roleId: obj.roleId || null, actorId: obj.actorId || null, team: !!obj.team,
+    label: obj.label || '', text: obj.text || '', plain: obj.plain || obj.text || '', tone: obj.tone || null
+  });
+}
+function logDay(entry) {
+  var r = ensureRound(G.day);
+  var e = Object.assign({ type: '', id: null, actorId: null, targetId: null, chainIds: [], text: '', outcome: '' }, entry);
+  r.dayEntries.push(e);
+  return e;
+}
+
+/* ---------- 阵营推导（丘比特 / 人狼恋 / 机械狼丘比特） ---------- */
+function refreshCamps() {
+  var map = {};
+  G.players.forEach(function (p) { map[p.id] = p.baseCamp; });
+  function goodish(c) { return c === 'god' || c === 'villager'; }
+  G.couplePairs.forEach(function (pair) {
+    var a = getPlayer(pair.a), b = getPlayer(pair.b);
+    if (!a || !b) return;
+    if (pair.ownerRole === 'mechwolf') { map[a.id] = 'wolf'; map[b.id] = 'wolf'; return; }
+    var ca = a.baseCamp, cb = b.baseCamp;
+    if (ca === 'wolf' && cb === 'wolf') { map[pair.ownerId] = 'wolf'; }
+    else if (goodish(ca) && goodish(cb)) { map[pair.ownerId] = 'good'; }
+    else if ((goodish(ca) && cb === 'wolf') || (goodish(cb) && ca === 'wolf')) {
+      map[a.id] = 'neutral'; map[b.id] = 'neutral'; map[pair.ownerId] = 'neutral';
+    }
+    // 其它情况（含丘比特自己 / 中立身份）：只建立殉情关系，阵营不变
+  });
+  G.campMap = map;
+}
+function disconnectPlayer(id) {
+  var old = G.lovers[id];
+  if (old) { delete G.lovers[id]; delete G.lovers[old]; }
+  G.couplePairs = G.couplePairs.filter(function (pair) { return pair.a !== id && pair.b !== id; });
+}
+function connectCouple(a, b, ownerRole, ownerId) {
+  disconnectPlayer(a);
+  disconnectPlayer(b);
+  G.lovers[a] = b; G.lovers[b] = a;
+  G.couplePairs.push({ a: a, b: b, ownerRole: ownerRole, ownerId: ownerId });
+}
+
+/* ---------- 出局 / 殉情 ---------- */
+function canShoot(p) {
+  return !!(p && !p.alive && !p.hasShot && !p.deathByPoison &&
+    (p.roleId === 'hunter' || p.roleId === 'wolfking' ||
+      (p.roleId === 'mechwolf' && (p.mechRoleId === 'hunter' || p.mechRoleId === 'wolfking'))));
+}
+function pendingShooters() {
+  return G.players.filter(canShoot).sort(function (a, b) { return a.deathSeq - b.deathSeq; });
+}
+function killOne(p, cause, opts) {
+  if (!p || !p.alive) return;
+  p.alive = false; p.deathCause = cause; p.deathSeq = ++G.deathSeq;
+  p.deathByPoison = cause.indexOf('毒杀') >= 0;
+  if (opts && opts.night != null) p.deathNight = opts.night;
+  if (opts && opts.day != null) p.deathDay = opts.day;
+  var lid = G.lovers[p.id];
+  if (lid) { var lp = getPlayer(lid); if (lp && lp.alive) killOne(lp, '殉情', opts); }
+  if (p.roleId === 'cupid') {
+    G.couplePairs.forEach(function (pair) {
+      if (pair.ownerRole === 'cupid' && pair.ownerId === p.id) {
+        [pair.a, pair.b].forEach(function (x) { var xp = getPlayer(x); if (xp && xp.alive) killOne(xp, '殉情（丘比特死亡）', opts); });
+      }
+    });
+  }
+}
+function resolveDeaths(primaryId, cause, opts) {
+  var before = alivePlayers().map(function (p) { return p.id; });
+  killOne(getPlayer(primaryId), cause, opts);
+  var after = {};
+  alivePlayers().forEach(function (p) { after[p.id] = 1; });
+  var dead = before.filter(function (id) { return !after[id]; });
+  var chain = dead.filter(function (id) { return id !== +primaryId; }).map(function (id) { return { id: id, cause: getPlayer(id).deathCause }; });
+  return { primary: { id: +primaryId, cause: cause }, chain: chain };
+}
+
+/* ---------- 胜负判定 ---------- */
+function aliveKey() { return G.players.map(function (p) { return p.alive ? 1 : 0; }).join(''); }
+function checkGameOver() {
+  refreshCamps();
+  var alive = alivePlayers();
+  var camps = alive.map(campOf);
+  var wolves = camps.filter(function (c) { return c === 'wolf'; }).length;
+  var gods = camps.filter(function (c) { return c === 'god'; }).length;
+  var vils = camps.filter(function (c) { return c === 'villager'; }).length;
+  var goodAlive = camps.filter(function (c) { return c === 'god' || c === 'villager' || c === 'good'; }).length;
+  var neutrals = camps.filter(function (c) { return c === 'neutral'; }).length;
+  if (wolves === 0) {
+    if (neutrals > 0) return { winner: 'neutral', reason: '所有狼人阵营出局，场上仍有存活中立玩家，判中立胜利。' };
+    return { winner: 'good', reason: '所有狼人阵营出局，好人阵营胜利。' };
+  }
+  var wolfWin = false, reason = '';
+  if (G.mode === 'tubian') {
+    if (G.origCounts.god > 0 && gods === 0) { wolfWin = true; reason = '神职全部出局，屠边成功。'; }
+    else if (G.origCounts.villager > 0 && vils === 0) { wolfWin = true; reason = '平民全部出局，屠边成功。'; }
+  } else {
+    if (gods + vils === 0) { wolfWin = true; reason = '神职与平民全部出局，屠城成功。'; }
+    else if (goodAlive <= 1) { wolfWin = true; reason = '存活好人仅剩 ' + goodAlive + ' 人，屠城成功。'; }
+  }
+  if (wolfWin) {
+    if (neutrals > 0) return { winner: 'neutral', reason: reason + '场上仍有存活中立玩家，判中立胜利。' };
+    return { winner: 'wolf', reason: reason };
+  }
+  return null;
+}
+
+/* ---------- 夜晚结算（两阶段：核对 → 落地） ---------- */
+function computeNightBase() {
+  var nd = G.nd, deaths = new Map();
+  var guardSet = new Set(nd.guards.map(function (g) { return g.targetId; }));
+  var saveSet = new Set(nd.saves.map(function (s) { return s.targetId; }));
+  var killBy = {};
+  nd.kills.forEach(function (k) { (killBy[k.targetId] = killBy[k.targetId] || []).push(k); });
+  Object.keys(killBy).forEach(function (k) {
+    var id = +k;
+    if (guardSet.has(id) || saveSet.has(id)) return;
+    var onlyMech = killBy[id].every(function (x) { return x.byMech; });
+    deaths.set(id, onlyMech ? '机械狼刀杀' : '狼人杀害');
+  });
+  nd.poisons.forEach(function (pz) {
+    var actor = getPlayer(pz.actorId);
+    var cn = (actor && actor.roleId === 'mechwolf') ? '机械狼毒杀' : '女巫毒杀';
+    deaths.set(pz.targetId, cn);
+  });
+  return deaths;
+}
+function closeChains(map) {
+  var changed = true, guard = 0;
+  while (changed && guard++ < 100) {
+    changed = false;
+    Array.from(map.keys()).forEach(function (id) {
+      var p = getPlayer(id); if (!p) return;
+      var lid = G.lovers[id];
+      if (lid && !map.has(lid)) { map.set(lid, '殉情'); changed = true; }
+      if (p.roleId === 'cupid') {
+        G.couplePairs.forEach(function (pair) {
+          if (pair.ownerRole === 'cupid' && pair.ownerId === id) {
+            [pair.a, pair.b].forEach(function (x) { if (!map.has(x)) { map.set(x, '殉情（丘比特死亡）'); changed = true; } });
+          }
+        });
+      }
+    });
+  }
+  return map;
+}
+function proposedNightDeaths() {
+  var base = computeNightBase();
+  var ov = G.nd.override || {};
+  Object.keys(ov).forEach(function (k) { if (ov[k] === false) base.delete(+k); });
+  var map = new Map(base);
+  closeChains(map);
+  Object.keys(ov).forEach(function (k) { var id = +k; if (ov[k] === true && !map.has(id)) map.set(id, '法官修正'); });
+  closeChains(map);
+  return map;
+}
+function applyNightDeaths() {
+  var map = proposedNightDeaths();
+  var list = Array.from(map.entries()).map(function (e) { return { id: e[0], cause: e[1] }; }).sort(function (a, b) { return a.id - b.id; });
+  list.forEach(function (d) {
+    var p = getPlayer(d.id);
+    if (p && p.alive) {
+      p.alive = false; p.deathCause = d.cause; p.deathSeq = ++G.deathSeq;
+      p.deathByPoison = d.cause.indexOf('毒杀') >= 0;
+      p.deathNight = G.nd.n;
+    }
+  });
+  var r = ensureRound(G.nd.n);
+  r.night.deaths = list;
+  refreshCamps();
+  return list;
+}
+function toggleOverride(id) {
+  var base = computeNightBase();
+  var ov = G.nd.override;
+  var baseHas = base.has(id);
+  var cur = has(ov, id) ? ov[id] : baseHas;
+  var nv = !cur;
+  if (nv === baseHas) delete ov[id]; else ov[id] = nv;
+  render();
+}
+
+/* ======================= 流程状态机 ======================= */
+function snapshot() {
+  if (!G) return;
+  undoStack.push(JSON.stringify(G));
+  if (undoStack.length > 60) undoStack.shift();
+}
+function undo() {
+  if (!G || !undoStack.length) return;
+  G = JSON.parse(undoStack.pop());
+  normalize();
+  render();
+}
+
+function buildNightSteps(n) {
+  var steps = [];
+  var alive = alivePlayers();
+  aliveOf('mechwolf').forEach(function (m) {
+    if (n === 1) steps.push({ t: 'mechLearn', id: m.id });
+    steps.push({ t: 'mechAct', id: m.id });
+  });
+  if (n === 1) aliveOf('cupid').forEach(function (c) { steps.push({ t: 'cupid', id: c.id }); });
+  aliveOf('guard').forEach(function (g) { steps.push({ t: 'guard', id: g.id }); });
+  if (alive.some(function (p) { return isWolfBase(p.roleId); })) steps.push({ t: 'wolfTeam' });
+  aliveOf('witch').forEach(function (w) { steps.push({ t: 'witch', id: w.id }); });
+  aliveOf('seer').forEach(function (s) { steps.push({ t: 'seer', id: s.id }); });
+  aliveOf('medium').forEach(function (s) { steps.push({ t: 'medium', id: s.id }); });
+  aliveOf('gravedigger').forEach(function (s) { steps.push({ t: 'gd', id: s.id }); });
+  steps.push({ t: 'nightResult' });
+  return steps;
+}
+function wolfTeamMembers() {
+  return alivePlayers().filter(function (p) {
+    return isWolfBase(p.roleId) || (p.roleId === 'mechwolf' && isWolfBase(p.mechRoleId));
+  }).sort(function (a, b) { return a.id - b.id; });
+}
+function gunTailSteps() {
+  return [{ t: 'gunCheck' }, { t: 'settleCheck' }, { t: 'sheriffPassCheck' }, { t: 'settleCheck' }];
+}
+function buildDaySteps(d) {
+  refreshCamps();
+  var overNow = !!checkGameOver();
+  var steps = [];
+  if (d === 1 && !overNow) steps.push({ t: 'sheriff' });
+  steps.push({ t: 'announce' });
+  steps.push({ t: 'gunCheck' });
+  steps.push({ t: 'settleCheck' });
+  if (!overNow) {
+    steps.push({ t: 'vote' });
+    steps.push({ t: 'gunCheck' });
+    steps.push({ t: 'settleCheck' });
+    steps.push({ t: 'sheriffPassCheck' });
+    steps.push({ t: 'settleCheck' });
+  }
+  return steps;
+}
+function startNight(n) {
+  G.night = n;
+  G.sel = {};
+  G.nd = { n: n, kills: [], guards: [], saves: [], poisons: [], override: {} };
+  ensureRound(n);
+  G.flow = { kind: 'night', n: n, steps: buildNightSteps(n), i: 0, sub: null };
+  normalize();
+}
+function startDay(d) {
+  G.day = d;
+  G.sel = {};
+  var r = ensureRound(d);
+  r.dayStarted = true;
+  G.flow = { kind: 'day', d: d, steps: buildDaySteps(d), i: 0, sub: null };
+  normalize();
+}
+function finishDay() {
+  var d = G.flow.d;
+  startNight(d + 1);
+}
+
+function resolveNightRaw(raw) {
+  switch (raw.t) {
+    case 'mechLearn': return raw;
+    case 'mechAct': {
+      var m = getPlayer(raw.id);
+      if (!m) return { t: 'auto' };
+      var rid = m.mechRoleId;
+      if (isWolfSkill(rid)) return { t: 'mechKill', id: m.id };
+      if (rid === 'guard') return { t: 'guard', id: m.id, mech: true };
+      if (rid === 'witch') return { t: 'witch', id: m.id, mech: true };
+      if (rid === 'seer') return { t: 'seer', id: m.id, mech: true };
+      if (rid === 'medium') return { t: 'medium', id: m.id, mech: true };
+      if (rid === 'gravedigger') return { t: 'gd', id: m.id, mech: true };
+      if (rid === 'cupid') {
+        if (m.mechLoversDone || alivePlayers().length < 2) return { t: 'auto' };
+        return { t: 'cupid', id: m.id, mech: true };
+      }
+      return { t: 'auto' };
+    }
+    case 'cupid':
+      if (alivePlayers().length < 2) return { t: 'auto' };
+      return raw;
+    case 'gd': {
+      if (!G.players.some(function (p) { return !p.alive; })) {
+        return { t: 'auto', after: function () {
+          var gp = getPlayer(raw.id);
+          logNight({ roleId: 'gravedigger', actorId: raw.id, label: raw.mech ? mechActorLabel(gp) : actorBase(gp), text: '无死者可查看，自动跳过', plain: '无死者', tone: 'muted' });
+        } };
+      }
+      return raw;
+    }
+    case 'wolfTeam':
+      if (!alivePlayers().some(function (p) { return isWolfBase(p.roleId); })) return { t: 'auto' };
+      return raw;
+    case 'guard':
+    case 'witch':
+    case 'seer':
+    case 'medium':
+      return getPlayer(raw.id) ? raw : { t: 'auto' };
+    case 'nightResult': return raw;
+    default: return { t: 'auto' };
+  }
+}
+function resolveDayRaw(raw) {
+  switch (raw.t) {
+    case 'announce': case 'vote': case 'sheriff': return raw;
+    case 'gunCheck': {
+      if (G.flow.sub) return { t: 'auto_blocked' };
+      var pend = pendingShooters();
+      if (!pend.length) return { t: 'auto' };
+      if (!alivePlayers().length) { pend.forEach(function (p) { p.hasShot = true; }); return { t: 'auto' }; }
+      return { t: 'gun', id: pend[0].id };
+    }
+    case 'settleCheck': {
+      var over = checkGameOver();
+      if (over && G.ignoreSettleKey !== aliveKey()) return { t: 'suggest', over: over };
+      return { t: 'auto' };
+    }
+    case 'sheriffPassCheck': {
+      var sid = G.sheriffId;
+      var sp = sid ? getPlayer(sid) : null;
+      if (sid && sp && !sp.alive) {
+        if (alivePlayers().length) return { t: 'sheriffPass' };
+        sp.isSheriff = false; G.sheriffId = null;
+      }
+      return { t: 'auto' };
+    }
+    default: return { t: 'auto' };
+  }
+}
+function enterSuggestFrom(resumeFlow, over) {
+  var resume = clone(resumeFlow);
+  G.flow = { kind: 'suggest', resume: resume, over: over || null, manual: !over };
+  G.settleDraft = { winner: over ? over.winner : 'wolf', reason: over ? over.reason : '法官手动结算' };
+  G.sel = {};
+}
+function normalize() {
+  if (!G || !G.flow) return;
+  refreshCamps();
+  var guard = 0;
+  while (guard++ < 500) {
+    var f = G.flow;
+    if (f.kind === 'night') {
+      if (f.sub) break;
+      if (f.i >= f.steps.length) { startDay(f.n); continue; }
+      var rn = resolveNightRaw(f.steps[f.i]);
+      if (rn.t === 'auto') { if (rn.after) rn.after(); f.i++; continue; }
+      break;
+    }
+    if (f.kind === 'day') {
+      if (f.sub) break;
+      if (f.i >= f.steps.length) { finishDay(); continue; }
+      var rd = resolveDayRaw(f.steps[f.i]);
+      if (rd.t === 'auto') { f.i++; continue; }
+      if (rd.t === 'suggest') { enterSuggestFrom(f, rd.over); break; }
+      break;
+    }
+    break;
+  }
+  refreshCamps();
+}
+
+function getStep() {
+  var f = G && G.flow;
+  if (!f) return null;
+  if (f.kind === 'ready') return { t: 'ready' };
+  if (f.kind === 'suggest') return { t: 'suggest' };
+  if (f.kind === 'over') return { t: 'over' };
+  if (f.kind === 'night' || f.kind === 'day') {
+    if (f.sub) return f.sub;
+    var raw = f.steps[f.i];
+    if (!raw) return null;
+    if (f.kind === 'night' && raw.t === 'mechAct') {
+      var m = getPlayer(raw.id);
+      if (!m) return { t: 'auto' };
+      var rid = m.mechRoleId;
+      if (isWolfSkill(rid)) return { t: 'mechKill', id: m.id };
+      if (rid === 'guard') return { t: 'guard', id: m.id, mech: true };
+      if (rid === 'witch') return { t: 'witch', id: m.id, mech: true };
+      if (rid === 'seer') return { t: 'seer', id: m.id, mech: true };
+      if (rid === 'medium') return { t: 'medium', id: m.id, mech: true };
+      if (rid === 'gravedigger') return { t: 'gd', id: m.id, mech: true };
+      if (rid === 'cupid') return { t: 'cupid', id: m.id, mech: true };
+      return { t: 'auto' };
+    }
+    if (f.kind === 'day' && raw.t === 'gunCheck') {
+      var pend = pendingShooters();
+      return { t: 'gun', id: pend.length ? pend[0].id : 0 };
+    }
+    if (f.kind === 'day' && raw.t === 'sheriffPassCheck') return { t: 'sheriffPass' };
+    return raw;
+  }
+  return null;
+}
+function advanceStep() {
+  G.sel = {};
+  if (G.flow) G.flow.sub = null;
+  G.flow.i++;
+  normalize();
+  render();
+}
+function interruptDay() {
+  var f = G.flow;
+  f.steps = f.steps.slice(0, f.i).concat(gunTailSteps());
+  f.sub = null;
+  G.sel = {};
+}
+function eligibleDuel() {
+  return alivePlayers().filter(function (p) {
+    return !p.hasDueled && (p.roleId === 'knight' || (p.roleId === 'mechwolf' && p.mechRoleId === 'knight'));
+  }).sort(function (a, b) { return a.id - b.id; });
+}
+function eligibleExplode() {
+  return alivePlayers().filter(function (p) {
+    return !p.hasExploded && (p.roleId === 'whitewolf' || (p.roleId === 'mechwolf' && p.mechRoleId === 'whitewolf'));
+  }).sort(function (a, b) { return a.id - b.id; });
+}
+function openDuel() {
+  var f = G.flow;
+  if (!f || f.kind !== 'day' || f.sub) return;
+  var raw = f.steps[f.i];
+  if (!raw || raw.t === 'sheriff') return;
+  var el = eligibleDuel();
+  if (!el.length) return;
+  G.flow.sub = { t: 'duel', actorId: el.length === 1 ? el[0].id : 0, targetId: 0 };
+  render();
+}
+function openExplode() {
+  var f = G.flow;
+  if (!f || f.kind !== 'day' || f.sub) return;
+  var el = eligibleExplode();
+  if (!el.length) return;
+  G.flow.sub = { t: 'explode', actorId: el.length === 1 ? el[0].id : 0, targetId: 0 };
+  render();
+}
+function openManualSettle() {
+  if (!G || !G.flow) return;
+  var f = G.flow;
+  if (f.kind !== 'night' && f.kind !== 'day') return;
+  if (f.sub) return;
+  enterSuggestFrom(f, checkGameOver());
+  render();
+}
+function settleContinue() {
+  var f = G.flow;
+  if (!f || f.kind !== 'suggest') return;
+  var over = checkGameOver();
+  if (over) G.ignoreSettleKey = aliveKey();
+  G.flow = f.resume;
+  G.settleDraft = null;
+  normalize();
+  render();
+}
+function settleConfirm() {
+  if (!G || G.flow.kind !== 'suggest') return;
+  snapshot();
+  var d = G.settleDraft || {};
+  G.over = true;
+  G.winner = d.winner || 'wolf';
+  G.winReason = String(d.reason || '').trim() || (WIN_NAMES[G.winner] + '胜利');
+  G.endTime = Date.now();
+  if (!G.startTime) G.startTime = G.endTime;
+  G.flow = { kind: 'over', winner: G.winner, reason: G.winReason };
+  G.sel = {};
+  render();
+}
+
+/* ======================= 确认操作 ======================= */
+function confirmCurrent() {
+  if (!G) return;
+  var st = getStep();
+  if (!st) return;
+  var f = G.flow;
+  switch (st.t) {
+    case 'ready': {
+      snapshot();
+      G.startTime = Date.now();
+      startNight(1);
+      render(); break;
+    }
+    case 'result': {
+      advanceStep(); break;
+    }
+    case 'mechLearn': {
+      var t = getPlayer(G.sel.target);
+      if (!t) return;
+      snapshot();
+      var m = getPlayer(st.id);
+      m.mechRoleId = t.roleId;
+      logNight({ roleId: 'mechwolf', actorId: m.id, label: countRole('mechwolf') > 1 ? '机械狼' + m.id + '号' : '机械狼',
+        text: '学 ' + t.id + '号（' + ROLES[t.roleId].name + '）', plain: '学' + t.id + '号→' + ROLES[t.roleId].name });
+      refreshCamps();
+      advanceStep(); break;
+    }
+    case 'wolfTeam': {
+      snapshot();
+      var wg = +G.sel.target || 0;
+      if (wg > 0) {
+        G.nd.kills.push({ targetId: wg, byMech: false, actorId: null });
+        logNight({ roleId: 'wolf', team: true, label: '狼队', text: '刀 ' + wg + '号', plain: '刀' + wg + '号' });
+      } else {
+        logNight({ roleId: 'wolf', team: true, label: '狼队', text: '空刀 / 不刀人', plain: '空刀', tone: 'muted' });
+      }
+      advanceStep(); break;
+    }
+    case 'mechKill': {
+      snapshot();
+      var mk = getPlayer(st.id);
+      var mg = +G.sel.target || 0;
+      if (mg > 0) {
+        G.nd.kills.push({ targetId: mg, byMech: true, actorId: mk.id });
+        logNight({ roleId: 'mechwolf', actorId: mk.id, label: mechActorLabel(mk), text: '独立刀 ' + mg + '号', plain: '刀' + mg + '号' });
+      } else {
+        logNight({ roleId: 'mechwolf', actorId: mk.id, label: mechActorLabel(mk), text: '空刀 / 不刀人', plain: '空刀', tone: 'muted' });
+      }
+      advanceStep(); break;
+    }
+    case 'guard': {
+      var gd = getPlayer(st.id);
+      var gt = +G.sel.target || 0;
+      var glast = st.mech ? gd.mechGuardedLast : gd.lastGuardTarget;
+      if (gt === 0 && G.sel.target === undefined) return;
+      if (gt > 0 && gt === glast) return; // 不能连守同一人
+      snapshot();
+      var glabel = st.mech ? mechActorLabel(gd) : actorBase(gd);
+      if (gt > 0) {
+        G.nd.guards.push({ targetId: gt, byMech: !!st.mech, actorId: gd.id });
+        if (st.mech) gd.mechGuardedLast = gt; else gd.lastGuardTarget = gt;
+        logNight({ roleId: st.mech ? 'mechwolf' : 'guard', actorId: gd.id, label: glabel, text: '守 ' + gt + '号', plain: '守' + gt + '号' });
+      } else {
+        if (st.mech) gd.mechGuardedLast = 0; else gd.lastGuardTarget = 0;
+        logNight({ roleId: st.mech ? 'mechwolf' : 'guard', actorId: gd.id, label: glabel, text: '空守 / 不守护', plain: '空守', tone: 'muted' });
+      }
+      advanceStep(); break;
+    }
+    case 'witch': {
+      snapshot();
+      var w = getPlayer(st.id);
+      var wm = !!st.mech;
+      var saveUsed = wm ? w.mechSaveUsed : w.witchSaveUsed;
+      var poisonUsed = wm ? w.mechPoisonUsed : w.witchPoisonUsed;
+      var kills = [];
+      G.nd.kills.forEach(function (k) { if (kills.indexOf(k.targetId) < 0) kills.push(k.targetId); });
+      kills = kills.filter(function (id) { var p = getPlayer(id); return p && p.alive; }).sort(function (a, b) { return a - b; });
+      var canAntidote = !saveUsed && kills.length > 0;
+      var saveSel = (canAntidote && (+G.sel.save || 0) > 0) ? +G.sel.save : 0;
+      var poisonSel = (+G.sel.poison || 0);
+      var parts = [];
+      if (saveSel > 0) {
+        G.nd.saves.push({ actorId: w.id, targetId: saveSel, byMech: wm });
+        if (wm) w.mechSaveUsed = true; else w.witchSaveUsed = true;
+        parts.push('救 ' + saveSel + '号');
+      }
+      if (poisonSel > 0 && saveSel === 0 && !poisonUsed) {
+        G.nd.poisons.push({ actorId: w.id, targetId: poisonSel, byMech: wm });
+        if (wm) w.mechPoisonUsed = true; else w.witchPoisonUsed = true;
+        parts.push('毒 ' + poisonSel + '号');
+      }
+      var wtxt = parts.length ? parts.join('；') : '未用药';
+      logNight({ roleId: wm ? 'mechwolf' : 'witch', actorId: w.id, label: wm ? mechActorLabel(w) : actorBase(w),
+        text: wtxt, plain: wtxt, tone: parts.length ? null : 'muted' });
+      advanceStep(); break;
+    }
+    case 'seer': {
+      var s = getPlayer(st.id);
+      var sm = !!st.mech;
+      var slabel = sm ? mechActorLabel(s) : actorBase(s);
+      var stg = +G.sel.target || 0;
+      snapshot();
+      if (stg > 0) {
+        var tgt = getPlayer(stg);
+        var isWolf = tgt.baseCamp === 'wolf';
+        var sres = isWolf ? '狼人' : '好人';
+        logNight({ roleId: sm ? 'mechwolf' : 'seer', actorId: s.id, label: slabel,
+          text: '验 ' + stg + '号 → ' + sres, plain: '验' + stg + '号→' + sres, tone: isWolf ? 'result-wolf' : null });
+        G.sel = {};
+        G.flow.sub = {
+          t: 'result',
+          title: (sm ? '🤖 ' + mechActorLabel(s) : '🔮 预言家') + ' · 查验结果',
+          tone: isWolf ? 'danger' : 'ok',
+          big: 'Player ' + stg + ' 的阵营是：' + sres,
+          note: isWolf ? '“狼人”只代表底牌属于狼人阵营，并不代表该玩家已出局。' : '该玩家底牌属于好人阵营（平民 或 神职）。',
+          nextLabel: '继续 → 下一步'
+        };
+        render(); return;
+      }
+      logNight({ roleId: sm ? 'mechwolf' : 'seer', actorId: s.id, label: slabel, text: '今晚不查验（空过）', plain: '未查验', tone: 'muted' });
+      advanceStep(); break;
+    }
+    case 'medium': {
+      var md = getPlayer(st.id);
+      var mm = !!st.mech;
+      var mlabel = mm ? mechActorLabel(md) : actorBase(md);
+      var mtg = +G.sel.target || 0;
+      snapshot();
+      if (mtg > 0) {
+        var mt = getPlayer(mtg);
+        var mrr = ROLES[mt.roleId];
+        logNight({ roleId: mm ? 'mechwolf' : 'medium', actorId: md.id, label: mlabel, text: '看 ' + mtg + '号 → ' + mrr.name, plain: '看' + mtg + '号→' + mrr.name });
+        G.sel = {};
+        G.flow.sub = {
+          t: 'result',
+          title: (mm ? '🤖 ' + mechActorLabel(md) : '👻 通灵师') + ' · 查看结果',
+          tone: 'info',
+          big: 'Player ' + mtg + ' 的底牌是：' + mrr.name,
+          note: '底牌：' + mrr.icon + ' ' + mrr.name + '（' + CAMP_NAMES[mrr.camp] + '）· 无论是否出局均可查看。',
+          nextLabel: '继续 → 下一步'
+        };
+        render(); return;
+      }
+      logNight({ roleId: mm ? 'mechwolf' : 'medium', actorId: md.id, label: mlabel, text: '未查看（空过）', plain: '未查看', tone: 'muted' });
+      advanceStep(); break;
+    }
+    case 'gd': {
+      var gm = getPlayer(st.id);
+      var gmm = !!st.mech;
+      var gmlabel = gmm ? mechActorLabel(gm) : actorBase(gm);
+      var gtg = +G.sel.target || 0;
+      snapshot();
+      if (gtg > 0) {
+        var gdead = getPlayer(gtg);
+        var grr = ROLES[gdead.roleId];
+        logNight({ roleId: gmm ? 'mechwolf' : 'gravedigger', actorId: gm.id, label: gmlabel, text: '看 ' + gtg + '号 → ' + grr.name, plain: '看' + gtg + '号→' + grr.name });
+        G.sel = {};
+        G.flow.sub = {
+          t: 'result',
+          title: (gmm ? '🤖 ' + mechActorLabel(gm) : '⚰️ 守墓人') + ' · 查看结果',
+          tone: 'info',
+          big: 'Player ' + gtg + ' 的底牌是：' + grr.name,
+          note: '底牌：' + grr.icon + ' ' + grr.name + '（' + CAMP_NAMES[grr.camp] + '）· 仅可查看已出局玩家。',
+          nextLabel: '继续 → 下一步'
+        };
+        render(); return;
+      }
+      logNight({ roleId: gmm ? 'mechwolf' : 'gravedigger', actorId: gm.id, label: gmlabel, text: '未查看（空过）', plain: '未查看', tone: 'muted' });
+      advanceStep(); break;
+    }
+    case 'cupid': {
+      var ca = +G.sel.a || 0, cb = +G.sel.b || 0;
+      if (!ca || !cb || ca === cb) return;
+      var cp = getPlayer(st.id);
+      var cm = !!st.mech;
+      snapshot();
+      connectCouple(ca, cb, cm ? 'mechwolf' : 'cupid', cp.id);
+      if (cm) cp.mechLoversDone = true;
+      logNight({ roleId: cm ? 'mechwolf' : 'cupid', actorId: cp.id, label: cm ? mechActorLabel(cp) : actorBase(cp),
+        text: '连 ' + ca + '号 ❤ ' + cb + '号', plain: '连' + ca + '号❤' + cb + '号' });
+      refreshCamps();
+      advanceStep(); break;
+    }
+    case 'nightResult': {
+      snapshot();
+      var nn = f.n;
+      applyNightDeaths();
+      startDay(nn);
+      render(); break;
+    }
+    case 'sheriff': {
+      if (G.sel.chosen === undefined) return;
+      var sv = +G.sel.chosen;
+      snapshot();
+      if (sv > 0) {
+        var sp1 = getPlayer(sv);
+        sp1.isSheriff = true; G.sheriffId = sp1.id;
+        logDay({ type: 'sheriff', id: sp1.id, text: sp1.id + '号 当选警长' });
+      } else {
+        G.sheriffId = null;
+        logDay({ type: 'sheriff', id: null, text: '本局无警长' });
+      }
+      advanceStep(); break;
+    }
+    case 'announce': {
+      snapshot();
+      var ar = roundOf(f.d);
+      var ads = (ar && ar.night && ar.night.deaths) || [];
+      var atext = ads.length ? ads.map(function (d) { return d.id + '号死亡（' + d.cause + '）'; }).join('、') : '平安夜，无人死亡';
+      logDay({ type: 'announce', text: atext });
+      advanceStep(); break;
+    }
+    case 'gun': {
+      var sh = getPlayer(st.id);
+      if (!sh) return;
+      snapshot();
+      var gtg2 = +G.sel.target || 0;
+      var nm = shooterName(sh);
+      if (gtg2 > 0) {
+        var gv = getPlayer(gtg2);
+        var gres = resolveDeaths(gtg2, '被' + nm + '开枪带走', { day: f.d });
+        refreshCamps();
+        logDay({ type: 'gun', actorId: sh.id, targetId: gtg2, chainIds: gres.chain.map(function (c) { return c.id; }),
+          text: sh.id + '号（' + nm + '）开枪带走 ' + gtg2 + '号（' + roleShort(gv) + '）' });
+      } else {
+        logDay({ type: 'gun', actorId: sh.id, targetId: null, chainIds: [], text: sh.id + '号（' + nm + '）选择不开枪' });
+      }
+      sh.hasShot = true;
+      advanceStep(); break;
+    }
+    case 'vote': {
+      if (G.sel.chosen === undefined) return;
+      var vv = +G.sel.chosen;
+      snapshot();
+      if (vv > 0) {
+        var vt = getPlayer(vv);
+        var vres = resolveDeaths(vv, '被放逐出局', { day: f.d });
+        refreshCamps();
+        logDay({ type: 'vote', id: vv, chainIds: vres.chain.map(function (c) { return c.id; }),
+          text: vv + '号 被放逐出局（' + roleShort(vt) + '）' });
+      } else {
+        logDay({ type: 'vote', id: null, chainIds: [], text: '无人出局（弃票 / 平票）' });
+      }
+      advanceStep(); break;
+    }
+    case 'sheriffPass': {
+      if (G.sel.chosen === undefined) return;
+      var pv = +G.sel.chosen;
+      snapshot();
+      G.players.forEach(function (p) { p.isSheriff = false; });
+      if (pv > 0) {
+        var pt = getPlayer(pv);
+        pt.isSheriff = true; G.sheriffId = pt.id;
+        logDay({ type: 'pass', id: pt.id, text: '警徽传给 ' + pt.id + '号' });
+      } else {
+        G.sheriffId = null;
+        logDay({ type: 'pass', id: null, chainIds: [], text: '警徽已撕毁' });
+      }
+      advanceStep(); break;
+    }
+  }
+}
+
+function confirmSub() {
+  var f = G.flow;
+  if (!f || !f.sub) return;
+  var sub = f.sub;
+  if (sub.t === 'duel') {
+    var act = getPlayer(sub.actorId), tg = getPlayer(sub.targetId);
+    if (!act || !tg || act.id === tg.id) return;
+    snapshot();
+    act.hasDueled = true;
+    var an = (act.roleId === 'knight') ? '骑士' : '机械狼（骑士）';
+    var isWolf = campOf(tg) === 'wolf';
+    var res, text, outcome;
+    if (isWolf) {
+      res = resolveDeaths(tg.id, '骑士决斗', { day: f.d });
+      text = act.id + '号（' + an + '）决斗 ' + tg.id + '号（狼人）→ 目标出局';
+      outcome = 'wolf';
+    } else {
+      res = resolveDeaths(act.id, '骑士决斗反噬', { day: f.d });
+      text = act.id + '号（' + an + '）决斗 ' + tg.id + '号（' + roleShort(tg) + '）→ 骑士反噬出局';
+      outcome = 'reflect';
+    }
+    refreshCamps();
+    logDay({ type: 'duel', actorId: act.id, targetId: tg.id, chainIds: res.chain.map(function (c) { return c.id; }), text: text, outcome: outcome });
+    interruptDay();
+    normalize(); render();
+    return;
+  }
+  if (sub.t === 'explode') {
+    var ea = getPlayer(sub.actorId);
+    var et = sub.targetId ? getPlayer(sub.targetId) : null;
+    if (!ea) return;
+    snapshot();
+    var ean = (ea.roleId === 'whitewolf') ? '白狼王' : '机械狼（白狼王）';
+    var res1 = resolveDeaths(ea.id, '自爆', { day: f.d });
+    var chainIds = res1.chain.map(function (c) { return c.id; });
+    var etext = ea.id + '号（' + ean + '）自爆';
+    var tid = null;
+    if (et && et.alive) {
+      var res2 = resolveDeaths(et.id, '白狼王自爆', { day: f.d });
+      chainIds = chainIds.concat(res2.chain.map(function (c) { return c.id; }));
+      etext += '，带走 ' + et.id + '号（' + roleShort(et) + '）';
+      tid = et.id;
+    }
+    refreshCamps();
+    logDay({ type: 'explode', actorId: ea.id, targetId: tid, chainIds: chainIds, text: etext });
+    interruptDay();
+    normalize(); render();
+  }
+}
+
+/* ======================= 渲染：顶栏 ======================= */
+function timerText() {
+  if (!G || !G.startTime) return '00:00';
+  var end = G.endTime || Date.now();
+  var sec = Math.max(0, Math.floor((end - G.startTime) / 1000));
+  var h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60), s = sec % 60;
+  return (h > 0 ? h + ':' + pad2(m) : pad2(m)) + ':' + pad2(s);
+}
+function durText() {
+  if (!G || !G.startTime) return '—';
+  var sec = Math.max(0, Math.floor(((G.endTime || Date.now()) - G.startTime) / 1000));
+  var h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60), s = sec % 60;
+  return (h > 0 ? h + ' 小时 ' : '') + m + ' 分 ' + s + ' 秒';
+}
+function tickTimer() {
+  var el = $('timer');
+  if (el) el.textContent = timerText();
+}
+function stepShort(st) {
+  if (!st) return '';
+  switch (st.t) {
+    case 'ready': return '准备开始';
+    case 'mechLearn': return '机械狼学习';
+    case 'mechKill': return '机械狼刀人';
+    case 'guard': return '守卫守护';
+    case 'wolfTeam': return '狼队刀人';
+    case 'witch': return '女巫用药';
+    case 'seer': return '预言家查验';
+    case 'medium': return '通灵师查看';
+    case 'gd': return '守墓人查看';
+    case 'cupid': return '丘比特连线';
+    case 'nightResult': return '夜晚结果';
+    case 'result': return '查验结果';
+    case 'sheriff': return '警长竞选';
+    case 'announce': return '公布夜结果';
+    case 'gun': return '开枪';
+    case 'vote': return '放逐投票';
+    case 'sheriffPass': return '警徽传递';
+    case 'duel': return '骑士决斗';
+    case 'explode': return '白狼王自爆';
+    case 'suggest': return '可结算';
+    case 'over': return '已结算';
+    default: return '';
+  }
+}
+function phaseInfo() {
+  var f = G.flow;
+  if (!f) return { ico: '🎬', text: '准备', cls: '' };
+  if (f.kind === 'ready') return { ico: '🎬', text: '准备开始', cls: '' };
+  if (f.kind === 'night') return { ico: '🌙', text: '第 ' + f.n + ' 夜 · ' + stepShort(getStep()), cls: 'night' };
+  if (f.kind === 'day') return { ico: '☀️', text: '第 ' + f.d + ' 天 · ' + stepShort(getStep()), cls: '' };
+  if (f.kind === 'suggest') return { ico: '🏆', text: '可结算', cls: 'settle' };
+  return { ico: '🏁', text: '已结算', cls: 'settle' };
+}
+function renderTop() {
+  var pi = phaseInfo();
+  var alive = alivePlayers();
+  var camps = alive.map(campOf);
+  var cWolf = camps.filter(function (c) { return c === 'wolf'; }).length;
+  var cGod = camps.filter(function (c) { return c === 'god'; }).length;
+  var cVil = camps.filter(function (c) { return c === 'villager'; }).length;
+  var cNeu = camps.filter(function (c) { return c === 'neutral'; }).length;
+  var f = G.flow;
+  var settleOk = (f.kind === 'night' || f.kind === 'day') && !f.sub;
+  $('boardTop').innerHTML =
+    '<span class="logo">🐺</span>' +
+    '<span class="brand">狼人杀 · 法官板</span>' +
+    '<span class="phase-pill ' + pi.cls + '">' + pi.ico + ' ' + esc(pi.text) + '</span>' +
+    '<span class="stats">' +
+      '<span class="s alive">存活 <b>' + alive.length + '/' + G.players.length + '</b></span>' +
+      '<span class="s wolf">狼 <b>' + cWolf + '</b></span>' +
+      '<span class="s god">神 <b>' + cGod + '</b></span>' +
+      '<span class="s vil">民 <b>' + cVil + '</b></span>' +
+      (G.origCounts.neutral > 0 ? '<span class="s neu">中立 <b>' + cNeu + '</b></span>' : '') +
+    '</span>' +
+    '<span class="timer" id="timer">' + timerText() + '</span>' +
+    '<button type="button" class="top-btn" id="undoBtn" ' + (undoStack.length ? '' : 'disabled') + '>↶ 撤销</button>' +
+    '<button type="button" class="top-btn settle" id="settleBtn" ' + (settleOk ? '' : 'disabled') + '>🏆 结算</button>';
+}
+
+/* ======================= 渲染：左侧记录（卡片 / 矩阵） ======================= */
+function renderRoster() {
+  var html = '';
+  G.players.forEach(function (p) {
+    var r = ROLES[p.roleId];
+    var extra = '';
+    if (p.roleId === 'mechwolf' && p.mechRoleId) extra = '<span class="sub">→' + ROLES[p.mechRoleId].name + '</span>';
+    var hearts = G.lovers[p.id] ? '<span class="hearts">💕' + G.lovers[p.id] + '</span>' : '';
+    var crown = p.isSheriff ? '<span class="crown">🎖️</span>' : '';
+    html += '<span class="pchip ' + (p.alive ? '' : 'dead') + '" style="--rc:' + r.color + '" title="' + p.id + '号 ' + esc(roleShort(p)) + ' · ' + CAMP_NAMES[campOf(p)] + '">' +
+      '<span class="pn">' + p.id + '</span>' +
+      '<span class="pr" style="color:' + r.color + '">' + r.name + '</span>' +
+      extra + crown + hearts + '</span>';
+  });
+  $('roster').innerHTML = html;
+}
+
+function renderCards() {
+  var box = $('ledgerScroll');
+  var f = G.flow;
+  var html = '';
+  var total = Math.max(G.rounds.length, 1);
+  for (var i = 0; i < total; i++) {
+    var r = G.rounds[i];
+    if (!r) {
+      html += '<div class="round"><div class="side night placeholder">🌙 第 ' + (i + 1) + ' 夜 · 等待开始</div><div class="side day placeholder">☀️ 第 ' + (i + 1) + ' 天</div></div>';
+      continue;
+    }
+    var n = r.day;
+    var nightLive = (f.kind === 'night' && f.n === n);
+    var dayStarted = !!r.dayStarted;
+    var dayCurrent = (f.kind === 'day' && f.d === n) || (f.kind === 'suggest' && f.resume && f.resume.kind === 'day' && f.resume.d === n);
+
+    /* --- 夜晚 --- */
+    var ntag = '';
+    if (nightLive) ntag = '<span class="tag live">● 进行中</span>';
+    else if (r.night.deaths === null) ntag = '<span class="tag none">待确认</span>';
+    else if (r.night.deaths.length) ntag = '<span class="tag danger">死亡 ' + r.night.deaths.length + '</span>';
+    else ntag = '<span class="tag calm">平安夜</span>';
+
+    var chips = r.night.actions.map(function (a) {
+      var col = a.team ? '#60a5fa' : (a.roleId && ROLES[a.roleId] ? ROLES[a.roleId].color : '#a8a4b8');
+      var cls = 'chip' + (a.tone === 'result-wolf' ? ' result-wolf' : '') + (a.tone === 'muted' ? ' muted' : '');
+      return '<span class="' + cls + '" style="--rc:' + col + '"><i></i><b>' + esc(a.label) + '</b><span>' + esc(a.text) + '</span></span>';
+    }).join('');
+
+    var deathHtml = '';
+    if (r.night.deaths !== null) {
+      var ds = r.night.deaths;
+      if (!ds.length) {
+        deathHtml = '<div class="deaths"><span class="dl">☠ 夜结果</span><span class="dchip calm">平安夜</span></div>';
+      } else {
+        deathHtml = '<div class="deaths"><span class="dl">☠ 夜结果</span>' + ds.map(function (d) {
+          return '<span class="dchip">' + d.id + '号<small>' + esc(d.cause) + '</small></span>';
+        }).join('') + '</div>';
+      }
+    } else if (nightLive) {
+      var st = getStep();
+      if (st && st.t === 'nightResult') {
+        deathHtml = '<div class="deaths"><span class="dl">☠ 夜结果</span><span class="dchip" style="background:rgba(240,198,116,.12);border-color:rgba(240,198,116,.35);color:var(--gold)">等待法官核对…</span></div>';
+      } else {
+        deathHtml = '<div class="deaths"><span class="dl">☠ 夜结果</span><span class="dchip calm" style="background:rgba(255,255,255,.05);border-color:rgba(255,255,255,.12);color:var(--muted)">夜晚进行中…</span></div>';
+      }
+    }
+
+    var nhtml;
+    if (!nightLive && r.night.actions.length === 0 && r.night.deaths === null) {
+      nhtml = '<div class="side night placeholder">🌙 第 ' + n + ' 夜 · 尚未开始</div>';
+    } else {
+      nhtml = '<div class="side night ' + (nightLive ? 'live' : '') + '"><div class="side-h"><span class="ico">🌙</span>第 ' + n + ' 夜 ' + ntag + '</div>' +
+        (chips ? '<div class="chips">' + chips + '</div>' : '') + deathHtml + '</div>';
+    }
+
+    /* --- 白天 --- */
+    var dhtml;
+    if (!dayStarted) {
+      dhtml = '<div class="side day placeholder">☀️ 第 ' + n + ' 天 · 夜晚结束后开始</div>';
+    } else {
+      var dtag;
+      if (dayCurrent) {
+        dtag = (f.kind === 'suggest') ? '<span class="tag live">可结算</span>' : '<span class="tag live">● 进行中</span>';
+      } else if (f.kind === 'over' && n === G.day) {
+        dtag = '<span class="tag danger">' + esc(WIN_NAMES[G.winner] || '已结算') + ' 胜</span>';
+      } else {
+        dtag = '<span class="tag none">已完成</span>';
+      }
+      var lines = r.dayEntries.map(function (e) {
+        var k = DAY_K[e.type] || '';
+        var chain = (e.chainIds && e.chainIds.length) ? '<em>；' + e.chainIds.map(function (x) { return x + '号 殉情出局'; }).join('、') + '</em>' : '';
+        return '<div class="dayline"><span class="k">' + k + '</span><span class="v">' + esc(e.text) + chain + '</span></div>';
+      }).join('');
+      var pending = '';
+      if (dayCurrent && f.kind === 'day' && !f.sub) {
+        var st2 = getStep();
+        if (st2 && (st2.t === 'announce' || st2.t === 'vote' || st2.t === 'sheriff' || st2.t === 'gun' || st2.t === 'sheriffPass')) {
+          pending = '<div class="dayline pending"><span class="k">…</span><span class="v">' + esc(stepShort(st2)) + '进行中</span></div>';
+        }
+      }
+      if (!lines && !pending) pending = '<div class="dayline pending"><span class="v">等待公布夜晚结果…</span></div>';
+      dhtml = '<div class="side day ' + (dayCurrent ? 'live' : '') + '"><div class="side-h"><span class="ico">☀️</span>第 ' + n + ' 天 ' + dtag + '</div>' + lines + pending + '</div>';
+    }
+
+    html += '<div class="round">' + nhtml + dhtml + '</div>';
+  }
+
+  var sc = box;
+  var prevTop = sc.scrollTop;
+  var wasBottom = prevTop + sc.clientHeight >= sc.scrollHeight - 28;
+  var key = G.rounds.length + '|' + f.kind + '|' + (f.kind === 'night' ? f.n : f.kind === 'day' ? f.d : f.kind === 'suggest' && f.resume ? (f.resume.n || f.resume.d) : '');
+  box.innerHTML = html;
+  if (wasBottom || key !== lastLedgerKey) sc.scrollTop = sc.scrollHeight;
+  else sc.scrollTop = prevTop;
+  lastLedgerKey = key;
+}
+
+function dayCellLines(r, p) {
+  var out = [];
+  r.dayEntries.forEach(function (e) {
+    var chain = (e.chainIds || []).indexOf(p.id) >= 0;
+    switch (e.type) {
+      case 'sheriff':
+        if (e.id === p.id) out.push('当选警长');
+        break;
+      case 'announce':
+        break;
+      case 'vote':
+        if (e.id === p.id) out.push('被放逐出局');
+        if (chain) out.push('殉情出局');
+        break;
+      case 'gun':
+        if (e.actorId === p.id) out.push(e.targetId ? '开枪带走' + e.targetId + '号' : '未开枪');
+        if (e.targetId === p.id) out.push('被' + e.actorId + '号开枪带走');
+        if (chain) out.push('殉情出局');
+        break;
+      case 'duel':
+        if (e.actorId === p.id) out.push(e.outcome === 'wolf' ? '决斗' + e.targetId + '号→目标出局' : '决斗' + e.targetId + '号→反噬出局');
+        if (e.targetId === p.id && e.actorId !== p.id) out.push(e.outcome === 'wolf' ? '被' + e.actorId + '号决斗出局' : '反噬' + e.actorId + '号骑士');
+        if (chain) out.push('殉情出局');
+        break;
+      case 'explode':
+        if (e.actorId === p.id) out.push('自爆' + (e.targetId ? '带走' + e.targetId + '号' : '（未带人）'));
+        if (e.targetId === p.id && e.actorId !== p.id) out.push('被' + e.actorId + '号自爆带走');
+        if (chain) out.push('殉情出局');
+        break;
+      case 'pass':
+        if (e.id === p.id) out.push('接任警长');
+        if (chain) out.push('殉情出局');
+        break;
+    }
+  });
+  return out;
+}
+
+function renderMatrix() {
+  var tbl = $('matrixTable');
+  var f = G.flow;
+  if (!G.rounds.length) {
+    tbl.innerHTML = '<thead><tr><th class="sticky1">玩家</th><th class="sticky2">身份</th></tr></thead><tbody><tr><td colspan="2" style="color:var(--muted);font-weight:400;white-space:normal;padding:12px">第 1 夜开始后，这里会按「玩家 × 回合」生成矩阵。</td></tr></tbody>';
+    return;
+  }
+  var head = '<thead><tr><th class="sticky1">玩家</th><th class="sticky2">身份</th>';
+  G.rounds.forEach(function (r) { head += '<th>第 ' + r.day + ' 夜</th><th>第 ' + r.day + ' 天</th>'; });
+  head += '</tr></thead>';
+
+  var body = '<tbody>';
+  G.players.forEach(function (p) {
+    var r0 = ROLES[p.roleId];
+    var camp = campOf(p);
+    var rowCls = (camp === 'wolf' ? 'row-wolf' : camp === 'god' ? 'row-god' : camp === 'good' ? 'row-good' : camp === 'villager' ? 'row-villager' : 'row-neutral') + (p.alive ? '' : ' dead');
+    var cells = '<td class="sticky1">' + p.id + (p.isSheriff ? ' 🎖️' : '') + '</td>' +
+      '<td class="sticky2 prole" style="color:' + r0.color + '">' + r0.name +
+      (p.roleId === 'mechwolf' && p.mechRoleId ? '<span class="mx-role-sub">→' + ROLES[p.mechRoleId].name + '</span>' : '') + '</td>';
+    G.rounds.forEach(function (r) {
+      var acts = r.night.actions.filter(function (a) { return a.actorId === p.id; });
+      var nTxt = acts.map(function (a) { return a.plain || a.text; }).join('；');
+      cells += '<td>' + (nTxt ? esc(nTxt) : '<span class="cell-empty">—</span>') + '</td>';
+      var dTxt = dayCellLines(r, p).join('；');
+      cells += '<td>' + (dTxt ? esc(dTxt) : '<span class="cell-empty">—</span>') + '</td>';
+    });
+    body += '<tr class="' + rowCls + '">' + cells + '</tr>';
+  });
+
+  /* 狼队行 */
+  var wt = '<td class="sticky1">🐺</td><td class="sticky2">狼队</td>';
+  G.rounds.forEach(function (r) {
+    var teamActs = r.night.actions.filter(function (a) { return a.team; });
+    wt += '<td>' + (teamActs.length ? esc(teamActs.map(function (a) { return a.plain || a.text; }).join('；')) : '<span class="cell-empty">—</span>') + '</td><td><span class="cell-empty">—</span></td>';
+  });
+  body += '<tr class="wolf-team">' + wt + '</tr>';
+
+  /* 夜 / 天结果行 */
+  var res = '<td class="sticky1">☠</td><td class="sticky2">夜 / 天结果</td>';
+  G.rounds.forEach(function (r) {
+    var nc;
+    if (r.night.deaths === null) nc = '<span class="cell-empty">' + (f.kind === 'night' && f.n === r.day ? '进行中…' : '…') + '</span>';
+    else if (!r.night.deaths.length) nc = '<span class="calm" style="color:#86efac">平安夜</span>';
+    else nc = esc(r.night.deaths.map(function (d) { return d.id + '号死亡'; }).join('、'));
+    var sums = r.dayEntries.filter(function (e) { return (e.id === null || e.id === undefined) && e.type !== 'announce'; }).map(function (e) { return e.text; });
+    res += '<td>' + nc + '</td><td>' + (sums.length ? esc(sums.join('；')) : '<span class="cell-empty">—</span>') + '</td>';
+  });
+  body += '<tr class="result-row">' + res + '</tr></tbody>';
+  tbl.innerHTML = head + body;
+}
+
+function renderLedger() {
+  var cards = viewMode === 'cards';
+  $('roster').hidden = !cards;
+  $('ledgerScroll').hidden = !cards;
+  $('matrixScroll').hidden = cards;
+  var btns = document.querySelectorAll('#viewSwitch button');
+  for (var i = 0; i < btns.length; i++) btns[i].classList.toggle('on', btns[i].dataset.v === viewMode);
+  if (cards) { renderRoster(); renderCards(); }
+  else renderMatrix();
+}
+
+/* ======================= 渲染：右侧操作区 ======================= */
+function optHTML(id, o) {
+  o = o || {};
+  var p = getPlayer(id);
+  if (!p) return '';
+  var r = ROLES[p.roleId];
+  var dead = !p.alive;
+  var cls = ['opt'];
+  if (o.sel) cls.push('sel');
+  if (o.dis) cls.push('dis');
+  if (dead && !o.deadOk) cls.push('dis');
+  if (dead && o.deadOk) cls.push('dead-opt');
+  if (o.extraCls) cls.push(o.extraCls);
+  if (o.full) cls.push('full');
+  return '<button type="button" class="' + cls.join(' ') + '" data-action="' + (o.act || 'pick') + '"' + (o.field ? ' data-field="' + o.field + '"' : '') + ' data-val="' + id + '"' + (o.dis ? ' disabled' : '') + '>' +
+    '<span class="pn">' + id + '号</span><span class="r" style="color:' + r.color + '">' + esc(roleShort(p)) + '</span>' +
+    (p.isSheriff ? '<span class="ico">🎖️</span>' : '') + (o.tag ? '<span class="ico">' + o.tag + '</span>' : '') + '</button>';
+}
+function fullOpt(label, act, field, val, sel) {
+  return '<button type="button" class="opt full' + (sel ? ' sel' : '') + '" data-action="' + act + '"' + (field ? ' data-field="' + field + '"' : '') + ' data-val="' + val + '">' + label + '</button>';
+}
+function confirmBtn(text, disabled) {
+  return '<button type="button" class="btn-pri" data-action="confirm"' + (disabled ? ' disabled' : '') + '>' + text + '</button>';
+}
+function segHTML(total, cur) {
+  var s = '<span class="seg">';
+  for (var i = 0; i < total; i++) s += '<i class="' + (i < cur ? 'done' : i === cur ? 'now' : '') + '"></i>';
+  return s + '</span>';
+}
+function stepMeta() {
+  var f = G.flow;
+  if (f.kind === 'night') return { label: '第 ' + f.n + ' 夜 · 步骤 ' + Math.min(f.i + 1, f.steps.length) + ' / ' + f.steps.length, segs: segHTML(f.steps.length, f.i) };
+  if (f.kind === 'day') return { label: '第 ' + f.d + ' 天 · 步骤 ' + Math.min(f.i + 1, f.steps.length) + ' / ' + f.steps.length, segs: segHTML(f.steps.length, f.i) };
+  if (f.kind === 'ready') return { label: '准备开始', segs: '' };
+  if (f.kind === 'suggest') return { label: '结算建议 · 可改判', segs: '' };
+  return { label: '对局结束', segs: '' };
+}
+
+function renderOps() {
+  var f = G.flow;
+  var st = getStep();
+  var title = '', body = '', foot = '', quick = '';
+  if (!st) { $('ops').innerHTML = ''; return; }
+
+  switch (st.t) {
+    case 'ready': {
+      title = '🎬 记录板已就绪';
+      body = '<div class="msg info">记录板已就绪。确认所有玩家已查看身份后，点击下方按钮开始游戏。<br>开始后计时器启动，进入 <b>第 1 夜</b>。</div>' +
+        '<div class="step-hint" style="text-align:left;line-height:1.6">提示：左侧可在「卡片 / 矩阵」视图间随时切换；任何操作都可用顶栏「撤销」回退。</div>';
+      foot = confirmBtn('▶ 开始游戏（第 1 夜）');
+      break;
+    }
+    case 'mechLearn': {
+      var ml = getPlayer(st.id);
+      title = '🤖 机械狼 · 学习身份';
+      body = '<div class="msg info"><b>' + ml.id + '号 机械狼</b> 请睁眼，选择一名玩家学习其身份。<br>学到的身份决定他之后每晚的技能（<b>学完当夜即可行动</b>）。</div>' +
+        '<div class="sec">选择学习对象<span class="cnt">可选 ' + (alivePlayers().length - 1) + ' 人</span></div>' +
+        '<div class="opts">' + alivePlayers().filter(function (p) { return p.id !== ml.id; }).map(function (p) {
+          return optHTML(p.id, { field: 'target', sel: G.sel.target === p.id });
+        }).join('') + '</div>';
+      foot = confirmBtn('确认学习 →', G.sel.target === undefined);
+      break;
+    }
+    case 'wolfTeam':
+    case 'mechKill': {
+      var mkp = st.t === 'mechKill' ? getPlayer(st.id) : null;
+      title = mkp ? '🤖 机械狼 · 独立刀人' : '🐺 狼队 · 击杀';
+      var info = mkp
+        ? '机械狼使用学到的<b>【' + ROLES[mkp.mechRoleId].name + '】</b>技能，独立选择今晚要击杀的玩家。<br>与狼队互不影响，可形成两刀（一晚最多两刀）。'
+        : '存活狼人方：<b>' + (wolfTeamMembers().map(function (p) { return p.id + '号'; }).join('、') || '—') + '</b><br>请选择今晚狼队要击杀的目标（可空刀）。';
+      body = '<div class="msg info">' + info + '</div>' +
+        '<div class="sec">选择击杀目标</div>' +
+        '<div class="opts">' + fullOpt('空刀 / 不刀人', 'pick', 'target', 0, G.sel.target === 0) +
+        alivePlayers().map(function (p) { return optHTML(p.id, { field: 'target', sel: G.sel.target === p.id }); }).join('') + '</div>';
+      foot = confirmBtn('确认刀人 →', G.sel.target === undefined);
+      break;
+    }
+    case 'guard': {
+      var g = getPlayer(st.id);
+      var gm = !!st.mech;
+      var last = gm ? g.mechGuardedLast : g.lastGuardTarget;
+      title = (gm ? '🤖 机械狼（守卫）' : '🛡️ 守卫') + ' · 守护';
+      body = '<div class="msg info"><b>' + g.id + '号 ' + esc(gm ? mechActorLabel(g) : actorBase(g)) + '</b> 请选择今晚守护的玩家（可守自己，也可空守）。' +
+        (last ? '<br>上一晚守护了 <b>' + last + '号</b>，本晚不可连守。' : '') + '</div>' +
+        '<div class="sec">选择守护目标</div>' +
+        '<div class="opts">' + fullOpt('空守 / 不守护', 'pick', 'target', 0, G.sel.target === 0) +
+        alivePlayers().map(function (p) { return optHTML(p.id, { field: 'target', sel: G.sel.target === p.id, dis: p.id === last }); }).join('') + '</div>';
+      foot = confirmBtn('确认守护 →', G.sel.target === undefined);
+      break;
+    }
+    case 'witch': {
+      var w = getPlayer(st.id);
+      var wm = !!st.mech;
+      var saveUsed = wm ? w.mechSaveUsed : w.witchSaveUsed;
+      var poisonUsed = wm ? w.mechPoisonUsed : w.witchPoisonUsed;
+      var kills = [];
+      G.nd.kills.forEach(function (k) { if (kills.indexOf(k.targetId) < 0) kills.push(k.targetId); });
+      kills = kills.filter(function (id) { var p = getPlayer(id); return p && p.alive; }).sort(function (a, b) { return a - b; });
+      var saveUndef = (G.sel.save === undefined);
+      var saveSel = saveUndef ? -1 : +G.sel.save;
+      var poisonSel = +G.sel.poison || 0;
+      title = (wm ? '🤖 机械狼（女巫）' : '🧪 女巫') + ' · 夜晚用药';
+      body = '<div class="msg info"><b>' + w.id + '号 ' + esc(wm ? mechActorLabel(w) : actorBase(w)) + '</b> · 解药与毒药各一瓶，<b>同一夜只能用一种</b>。</div>';
+      if (saveUsed) body += '<div class="msg warn">解药已用完，今晚无法得知谁被袭击。</div>';
+      else if (kills.length) body += '<div class="msg danger">今晚被袭击：<b>' + kills.map(function (id) { return id + '号'; }).join('、') + '</b>（共 ' + kills.length + ' 人）<br>解药只能救其中一人。</div>';
+      else body += '<div class="msg ok">今晚无人被袭击（平安夜），解药无需使用。</div>';
+
+      body += '<div class="sec">解药' + (saveUsed ? ' · 已用完' : ' · 可用 1 次') + '</div>';
+      if (!saveUsed && kills.length) {
+        body += '<div class="opts one">';
+        kills.forEach(function (id) {
+          var kp = getPlayer(id), kr = ROLES[kp.roleId];
+          body += '<button type="button" class="opt' + (saveSel === id ? ' sel' : '') + '" data-action="pick" data-field="save" data-val="' + id + '">' +
+            '<span class="pn">救 ' + id + '号</span><span class="r" style="color:' + kr.color + '">' + esc(roleShort(kp)) + '</span></button>';
+        });
+        body += '<button type="button" class="opt' + (saveSel === 0 ? ' sel' : '') + '" data-action="pick" data-field="save" data-val="0">不使用解药</button></div>';
+      } else if (!saveUsed) {
+        body += '<div class="msg" style="background:rgba(255,255,255,.04);border-color:rgba(255,255,255,.1);color:var(--muted)">今晚无人被袭击，解药保留至以后使用。</div>';
+      } else {
+        body += '<div class="msg" style="background:rgba(255,255,255,.04);border-color:rgba(255,255,255,.1);color:var(--muted)">解药已在本局使用。</div>';
+      }
+
+      var pBlocked = saveSel > 0;
+      body += '<div class="sec">毒药' + (poisonUsed ? ' · 已用完' : ' · 可用 1 次') + (pBlocked ? ' · 已选解药，本夜不可用' : '') + '</div>';
+      if (!poisonUsed) {
+        var dim = pBlocked ? ' dim' : '';
+        body += '<div class="opts' + dim + '">';
+        body += '<button type="button" class="opt full' + (!pBlocked && poisonSel === 0 ? ' sel' : '') + '" data-action="pick" data-field="poison" data-val="0">不使用毒药</button>';
+        alivePlayers().forEach(function (p) {
+          body += optHTML(p.id, { field: 'poison', sel: !pBlocked && poisonSel === p.id, tag: p.id === w.id ? '自己' : '' });
+        });
+        body += '</div>';
+      } else {
+        body += '<div class="msg" style="background:rgba(255,255,255,.04);border-color:rgba(255,255,255,.1);color:var(--muted)">毒药已在本局使用。</div>';
+      }
+      foot = confirmBtn('确认用药 →', (!saveUsed && kills.length > 0 && saveUndef));
+      break;
+    }
+    case 'seer': {
+      var s = getPlayer(st.id);
+      var sm = !!st.mech;
+      var stg = +G.sel.target || 0;
+      title = (sm ? '🤖 机械狼（预言家）' : '🔮 预言家') + ' · 查验';
+      body = '<div class="msg info"><b>' + s.id + '号 ' + esc(sm ? mechActorLabel(s) : actorBase(s)) + '</b> 请选择今晚要查验的玩家。<br>查验结果只显示底牌阵营（狼人 / 好人）；<b>查验到狼人 ≠ 狼人出局</b>。</div>' +
+        '<div class="sec">选择查验对象</div>' +
+        '<div class="opts">' + fullOpt('今晚不查验（空过）', 'pick', 'target', 0, stg === 0) +
+        alivePlayers().filter(function (p) { return p.id !== s.id; }).map(function (p) { return optHTML(p.id, { field: 'target', sel: stg === p.id }); }).join('') + '</div>';
+      foot = confirmBtn('确认查验 →', G.sel.target === undefined);
+      break;
+    }
+    case 'medium': {
+      var ms = getPlayer(st.id);
+      var msm = !!st.mech;
+      var mtg = +G.sel.target || 0;
+      title = (msm ? '🤖 机械狼（通灵师）' : '👻 通灵师') + ' · 查看身份';
+      body = '<div class="msg info"><b>' + ms.id + '号 ' + esc(msm ? mechActorLabel(ms) : actorBase(ms)) + '</b> 请选择要查看的玩家（存活 / 已出局均可）。<br>你可以看到其<b>具体身份</b>。</div>' +
+        '<div class="sec">选择查看对象<span class="cnt">存活 ' + alivePlayers().length + ' · 已出局 ' + (G.players.length - alivePlayers().length) + '</span></div>' +
+        '<div class="opts">' + fullOpt('不查看（空过）', 'pick', 'target', 0, mtg === 0) +
+        G.players.filter(function (p) { return p.id !== ms.id; }).map(function (p) { return optHTML(p.id, { field: 'target', sel: mtg === p.id, deadOk: true }); }).join('') + '</div>';
+      foot = confirmBtn('确认查看 →', G.sel.target === undefined);
+      break;
+    }
+    case 'gd': {
+      var gs = getPlayer(st.id);
+      var gsm = !!st.mech;
+      var gtg = +G.sel.target || 0;
+      var deadList = G.players.filter(function (p) { return !p.alive; }).sort(function (a, b) { return a.id - b.id; });
+      title = (gsm ? '🤖 机械狼（守墓人）' : '⚰️ 守墓人') + ' · 查看身份';
+      body = '<div class="msg info"><b>' + gs.id + '号 ' + esc(gsm ? mechActorLabel(gs) : actorBase(gs)) + '</b> 请选择一名<b>已出局</b>玩家查看其底牌具体身份。</div>' +
+        '<div class="sec">选择查看对象<span class="cnt">已出局 ' + deadList.length + ' 人</span></div>' +
+        '<div class="opts">' + fullOpt('不查看（空过）', 'pick', 'target', 0, gtg === 0) +
+        deadList.map(function (p) { return optHTML(p.id, { field: 'target', sel: gtg === p.id, deadOk: true }); }).join('') + '</div>';
+      foot = confirmBtn('确认查看 →', G.sel.target === undefined);
+      break;
+    }
+    case 'cupid': {
+      var cs = getPlayer(st.id);
+      var csm = !!st.mech;
+      var ca = +G.sel.a || 0, cb = +G.sel.b || 0;
+      title = (csm ? '🤖 机械狼（丘比特）' : '💘 丘比特') + ' · 连接情侣';
+      var cinfo = csm
+        ? '机械狼使用【丘比特】技能连接两名情侣：二人与机械狼<b>同归狼人阵营</b>；机械狼死亡不触发殉情。'
+        : '选择两名存活玩家成为情侣（<b>可含自己</b>，不能重复）。同阵营 → 你加入该阵营；一好一狼 → 你与二人变为<b>中立</b>；包含你自己或中立身份时只建立殉情关系。';
+      body = '<div class="msg info">' + cinfo + '</div>' +
+        (ca && cb && ca === cb ? '<div class="msg danger">不能选择同一名玩家。</div>' : '') +
+        '<div class="sec">第 1 名玩家' + (ca ? ' · 已选 <b>' + ca + '号</b>' : '') + '</div>' +
+        '<div class="opts">' + alivePlayers().map(function (p) { return optHTML(p.id, { field: 'a', sel: ca === p.id, tag: p.id === cs.id ? '自己' : '' }); }).join('') + '</div>' +
+        '<div class="sec">第 2 名玩家' + (cb ? ' · 已选 <b>' + cb + '号</b>' : '') + '</div>' +
+        '<div class="opts">' + alivePlayers().map(function (p) { return optHTML(p.id, { field: 'b', sel: cb === p.id, dis: ca === p.id }); }).join('') + '</div>';
+      foot = confirmBtn('确认连接 ❤ →', !(ca && cb && ca !== cb));
+      break;
+    }
+    case 'nightResult': {
+      title = '🌙 夜晚结果核对';
+      var prop = proposedNightDeaths();
+      var list = Array.from(prop.entries()).sort(function (x, y) { return x[0] - y[0]; });
+      body = '<div class="msg ' + (list.length ? 'danger' : 'ok') + '">' +
+        (list.length ? '预计本夜出局：<b>' + list.map(function (e) { return e[0] + '号（' + esc(e[1]) + '）'; }).join('、') + '</b>' : '平安夜，本夜无人死亡。') +
+        '<br>请与现场核对；点下方存活玩家可手动修正（<b>红色 = 本夜出局</b>）。</div>' +
+        '<div class="sec">存活玩家<span class="cnt">已标记 ' + list.length + ' 人</span></div>' +
+        '<div class="opts">' + alivePlayers().map(function (p) {
+          return '<button type="button" class="opt' + (prop.has(p.id) ? ' die sel' : '') + '" data-action="toggleOverride" data-val="' + p.id + '">' +
+            '<span class="pn">' + p.id + '号</span><span class="r" style="color:' + ROLES[p.roleId].color + '">' + esc(roleShort(p)) + '</span></button>';
+        }).join('') + '</div>';
+      foot = confirmBtn('确认并公布 → 第 ' + f.n + ' 天', false);
+      break;
+    }
+    case 'result': {
+      title = st.title;
+      body = '<div class="msg ' + (st.tone || 'info') + '" style="font-size:13px;font-weight:700;line-height:1.6">' + esc(st.big) + '</div>' +
+        '<div class="step-hint" style="text-align:left">' + esc(st.note) + '</div>';
+      foot = '<button type="button" class="btn-pri" data-action="confirm">' + esc(st.nextLabel || '继续 → 下一步') + '</button>';
+      break;
+    }
+    case 'sheriff': {
+      var ch = G.sel.chosen;
+      title = '🎖️ 警长竞选';
+      body = '<div class="msg info"><b>第 1 天 · 警长竞选</b><br>竞选发言结束后，由法官直接指定本局警长，或选择「无警长」。本局只竞选一次。</div>' +
+        '<div class="sec">指定警长</div>' +
+        '<div class="opts">' + fullOpt('无警长（本局没有警徽）', 'pick', 'chosen', 0, ch === 0) +
+        alivePlayers().map(function (p) { return optHTML(p.id, { field: 'chosen', sel: ch === p.id }); }).join('') + '</div>';
+      foot = confirmBtn('确认警长 →', ch === undefined);
+      break;
+    }
+    case 'announce': {
+      title = '📣 公布夜晚结果';
+      var ar = roundOf(f.d);
+      var ads = (ar && ar.night && ar.night.deaths) || [];
+      body = ads.length
+        ? '<div class="msg danger">' + ads.map(function (d) { return '<b>' + d.id + '号</b> 死亡（' + esc(d.cause) + '）'; }).join('<br>') + '<br><br>请向全场宣布以上结果，然后点击确认。</div>'
+        : '<div class="msg ok"><b>平安夜</b>，昨晚没有人死亡。</div>';
+      foot = confirmBtn('确认公布 →');
+      break;
+    }
+    case 'gun': {
+      var sh = getPlayer(st.id);
+      if (!sh) { body = '<div class="msg ok">当前没有需要开枪的角色。</div>'; break; }
+      var nm = shooterName(sh);
+      var gt3 = +G.sel.target || 0;
+      title = ((nm.indexOf('猎人') >= 0) ? '🎯 ' : '👑 ') + nm + ' · 开枪';
+      body = '<div class="msg danger"><b>' + sh.id + '号（' + esc(nm) + '）</b>已出局（' + esc(sh.deathCause || '出局') + '），可开枪带走一名存活玩家，也可以不开枪。<br>只有被毒杀不能开枪；每名角色仅一次。</div>' +
+        '<div class="sec">枪口指向</div>' +
+        '<div class="opts">' + fullOpt('不开枪', 'pick', 'target', 0, gt3 === 0) +
+        alivePlayers().map(function (p) { return optHTML(p.id, { field: 'target', sel: gt3 === p.id }); }).join('') + '</div>';
+      foot = confirmBtn(gt3 ? '确认开枪 →' : '确认不开枪 →', false);
+      break;
+    }
+    case 'vote': {
+      var vch = G.sel.chosen;
+      title = '⚖️ 放逐投票';
+      body = '<div class="msg info"><b>第 ' + f.d + ' 天 · 放逐投票</b><br>玩家投票后，由法官直接点选本轮被放逐者；弃票 / 平票请选「无人出局」。</div>' +
+        '<div class="sec">放逐结果</div>' +
+        '<div class="opts">' + fullOpt('无人出局（弃票 / 平票）', 'pick', 'chosen', 0, vch === 0) +
+        alivePlayers().map(function (p) { return optHTML(p.id, { field: 'chosen', sel: vch === p.id }); }).join('') + '</div>';
+      foot = confirmBtn('确认放逐 →', vch === undefined);
+      break;
+    }
+    case 'sheriffPass': {
+      var sid = G.sheriffId;
+      var sp = sid ? getPlayer(sid) : null;
+      var pch = G.sel.chosen;
+      title = '🎖️ 警徽传递';
+      body = '<div class="msg danger">警长 <b>' + sid + '号（' + esc(sp ? roleShort(sp) : '') + '）</b>已出局，请选择警徽归属：移交给一名存活玩家，或撕毁警徽。</div>' +
+        '<div class="sec">警徽归属</div>' +
+        '<div class="opts">' + fullOpt('撕毁警徽（本局不再有警长）', 'pick', 'chosen', 0, pch === 0) +
+        alivePlayers().map(function (p) { return optHTML(p.id, { field: 'chosen', sel: pch === p.id }); }).join('') + '</div>';
+      foot = confirmBtn('确认警徽归属 →', pch === undefined);
+      break;
+    }
+    case 'duel': {
+      var el = eligibleDuel();
+      var dAct = getPlayer(st.actorId);
+      title = '⚔️ 骑士决斗';
+      if (!dAct) {
+        body = '<div class="msg info"><b>骑士决斗</b>（每名骑士每局一次）<br>请选择出手的骑士：</div>' +
+          '<div class="opts one">' + el.map(function (p) {
+            return '<button type="button" class="opt' + (st.actorId === p.id ? ' sel' : '') + '" data-action="subPick" data-field="actorId" data-val="' + p.id + '">' +
+              '<span class="pn">' + p.id + '号</span><span class="r" style="color:' + ROLES[p.roleId].color + '">' + (p.roleId === 'knight' ? '骑士' : '机械狼（骑士）') + '</span></button>';
+          }).join('') + '</div>';
+        foot = '<button type="button" class="btn-ghost" data-action="cancelSub">取消</button>';
+      } else {
+        body = '<div class="msg info"><b>' + dAct.id + '号（' + (dAct.roleId === 'knight' ? '骑士' : '机械狼（骑士）') + '）</b> 请选择决斗对象。<br>对方当前阵营为<b>狼人</b> → 对方出局；否则<b>骑士反噬</b>出局。<br>决斗后跳过当天剩余流程，直接进入下一夜（警长死亡先传徽）。</div>' +
+          '<div class="sec">决斗对象</div>' +
+          '<div class="opts">' + alivePlayers().filter(function (p) { return p.id !== dAct.id; }).map(function (p) {
+            return optHTML(p.id, { field: 'targetId', sel: st.targetId === p.id, act: 'subPick' });
+          }).join('') + '</div>';
+        foot = confirmBtn('确认决斗 ⚔️', !st.targetId) + '<button type="button" class="btn-ghost" data-action="cancelSub">取消</button>';
+      }
+      break;
+    }
+    case 'explode': {
+      var eel = eligibleExplode();
+      var eAct = getPlayer(st.actorId);
+      title = '💥 白狼王自爆';
+      if (!eAct) {
+        body = '<div class="msg info"><b>白狼王自爆</b><br>请选择自爆的玩家：</div>' +
+          '<div class="opts one">' + eel.map(function (p) {
+            return '<button type="button" class="opt' + (st.actorId === p.id ? ' sel' : '') + '" data-action="subPick" data-field="actorId" data-val="' + p.id + '">' +
+              '<span class="pn">' + p.id + '号</span><span class="r" style="color:' + ROLES[p.roleId].color + '">' + (p.roleId === 'whitewolf' ? '白狼王' : '机械狼（白狼王）') + '</span></button>';
+          }).join('') + '</div>';
+        foot = '<button type="button" class="btn-ghost" data-action="cancelSub">取消</button>';
+      } else {
+        body = '<div class="msg info"><b>' + eAct.id + '号（' + (eAct.roleId === 'whitewolf' ? '白狼王' : '机械狼（白狼王）') + '）</b> 自爆并选择带走的玩家（可不带人）。<br>自爆后跳过当天剩余流程直接进入下一夜；有人出局先结算开枪；警长死亡先传徽。</div>' +
+          '<div class="sec">带走的玩家</div>' +
+          '<div class="opts">' + fullOpt('不带人', 'subPick', 'targetId', 0, !st.targetId) +
+          alivePlayers().filter(function (p) { return p.id !== eAct.id; }).map(function (p) {
+            return optHTML(p.id, { field: 'targetId', sel: st.targetId === p.id, act: 'subPick' });
+          }).join('') + '</div>';
+        foot = confirmBtn('确认自爆 💥', false) + '<button type="button" class="btn-ghost" data-action="cancelSub">取消</button>';
+      }
+      break;
+    }
+    case 'suggest': {
+      var sd = G.settleDraft || { winner: 'wolf', reason: '' };
+      title = '🏆 可结算';
+      var reasonText = f.over ? f.over.reason : '当前未满足自动结算条件，由法官手动判定。';
+      var wopts = ['wolf', 'good'].concat(G.origCounts.neutral > 0 ? ['neutral'] : []);
+      body = '<div class="msg danger">' + esc(reasonText) + '</div>' +
+        '<div class="sec">判定胜方</div>' +
+        '<div class="opts one">' + wopts.map(function (w) {
+          return '<button type="button" class="opt' + (sd.winner === w ? ' sel' : '') + '" data-action="suggestPick" data-val="' + w + '">' +
+            '<span class="pn" style="color:' + WIN_COLORS[w] + '">' + WIN_NAMES[w] + '</span></button>';
+        }).join('') + '</div>' +
+        '<div class="sec">胜利原因（可编辑）</div>' +
+        '<input class="inp" id="settleReason" type="text" value="' + esc(sd.reason || '') + '" placeholder="填写结算原因">' +
+        '<div class="msg info" style="margin-top:8px">对局时长：<b>' + durText() + '</b></div>';
+      foot = '<button type="button" class="btn-pri" data-action="settleConfirm">确认结算 🏆</button>' +
+        '<button type="button" class="btn-ghost" data-action="settleContinue">继续对局（暂不结算）</button>';
+      break;
+    }
+    case 'over': {
+      title = '🏁 游戏结束';
+      var wn = WIN_NAMES[f.winner] || '已结算';
+      body = '<div class="settle-box"><div class="settle-winner" style="color:' + (WIN_COLORS[f.winner] || 'var(--gold)') + '">🏆 ' + esc(wn) + ' 胜利</div>' +
+        '<div class="settle-reason">' + esc(f.reason || '') + '</div>' +
+        '<div class="msg info" style="margin-top:10px;text-align:left">对局时长：<b>' + durText() + '</b></div></div>';
+      foot = '<button type="button" class="btn-pri" data-action="restart">🔄 再来一局</button>';
+      break;
+    }
+    default: {
+      title = '';
+      body = '<div class="msg info">请稍候…</div>';
+      break;
+    }
+  }
+
+  /* 白天快捷按钮：骑士决斗 / 白狼王自爆 */
+  if (f.kind === 'day' && !f.sub) {
+    var raw = f.steps[f.i];
+    if (raw && (raw.t === 'sheriff' || raw.t === 'announce' || raw.t === 'vote')) {
+      var canD = raw.t !== 'sheriff' && eligibleDuel().length > 0;
+      var canE = eligibleExplode().length > 0;
+      quick = '<div class="quick">' +
+        '<button type="button" class="qbtn duel" data-action="quickDuel"' + (canD ? '' : ' disabled') + '>⚔️ 骑士决斗</button>' +
+        '<button type="button" class="qbtn boom" data-action="quickExplode"' + (canE ? '' : ' disabled') + '>💥 白狼王自爆</button>' +
+        '</div>';
+    }
+  }
+
+  var meta = stepMeta();
+  $('ops').innerHTML = '<div class="ops-head"><div class="ops-step"><span>' + esc(meta.label) + '</span>' + (meta.segs || '') + '</div>' +
+    '<div class="ops-title">' + title + '</div></div>' +
+    '<div class="ops-body">' + body + '</div>' +
+    '<div class="ops-foot">' + foot + quick + '</div>';
+}
+
+function render() {
+  if (!G) return;
+  renderTop();
+  renderLedger();
+  renderOps();
+}
+
+/* ======================= 方向 / 初始化 ======================= */
+var oriLocked = false;
+function updateOrientation() {
+  var rot = window.innerHeight > window.innerWidth;
+  var root = document.documentElement;
+  root.classList.toggle('rot', rot);
+  root.classList.toggle('short', Math.min(window.innerWidth, window.innerHeight) <= 480);
+  if (rot && !oriLocked) {
+    oriLocked = true;
+    try {
+      if (screen.orientation && screen.orientation.lock) {
+        var p = screen.orientation.lock('landscape');
+        if (p && p.catch) p.catch(function () {});
+      }
+    } catch (e) {}
+  }
+}
+
+function localPt(e) {
+  if (document.documentElement.classList.contains('rot')) return { x: e.clientY, y: -e.clientX };
+  return { x: e.clientX, y: e.clientY };
+}
+
+function init() {
+  loadS();
+  renderSetup();
+  showView('setup');
+  updateOrientation();
+
+  /* --- 配置页 --- */
+  $('pMinus').addEventListener('click', function () { if (S.n > MIN_PLAYERS) { S.n--; saveS(); renderSetup(); } });
+  $('pPlus').addEventListener('click', function () { if (S.n < MAX_PLAYERS) { S.n++; saveS(); renderSetup(); } });
+  $('mode-btn').addEventListener('click', function () { S.mode = S.mode === 'tubian' ? 'tucheng' : 'tubian'; saveS(); renderSetup(); });
+  $('roleGroups').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-act]');
+    if (!b) return;
+    var rid = b.dataset.rid;
+    var c = S.counts[rid] || 0;
+    if (b.dataset.act === 'dec' && c > 0) S.counts[rid] = c - 1;
+    if (b.dataset.act === 'inc' && c < 24) S.counts[rid] = c + 1;
+    saveS();
+    renderSetup();
+  });
+  $('startBtn').addEventListener('click', function () {
+    if (!$('startBtn').disabled) startDeal();
+  });
+
+  /* --- 发牌页 --- */
+  var swipe = null, suppressClick = false;
+  var cardEl = $('dealCard');
+  cardEl.addEventListener('pointerdown', function (e) { swipe = localPt(e); });
+  cardEl.addEventListener('pointerup', function (e) {
+    if (!swipe) return;
+    var p = localPt(e);
+    var dx = p.x - swipe.x, dy = p.y - swipe.y;
+    swipe = null;
+    if (Math.abs(dx) > 42 && Math.abs(dx) > Math.abs(dy)) {
+      suppressClick = true;
+      setTimeout(function () { suppressClick = false; }, 80);
+      dealNav(dx < 0 ? 1 : -1);
+    }
+  });
+  cardEl.addEventListener('pointercancel', function () { swipe = null; });
+  cardEl.addEventListener('click', function () { if (!suppressClick) flipCard(); });
+  $('prevBtn').addEventListener('click', function () { dealNav(-1); });
+  $('nextBtn').addEventListener('click', function () { dealNav(1); });
+  $('flipAllBtn').addEventListener('click', function () {
+    if (!DEAL) return;
+    DEAL.showAll = true;
+    DEAL.flipped = false;
+    DEAL.cards.forEach(function (c) { c.viewed = true; });
+    renderDeal();
+  });
+  $('backSingleBtn').addEventListener('click', function () {
+    if (!DEAL) return;
+    DEAL.showAll = false;
+    DEAL.flipped = false;
+    renderDeal();
+  });
+  $('startGameBtn').addEventListener('click', tryStartGame);
+  $('startGameBtn2').addEventListener('click', tryStartGame);
+
+  /* --- 记录板顶栏 --- */
+  $('boardTop').addEventListener('click', function (e) {
+    if (e.target.closest('#undoBtn')) { undo(); return; }
+    if (e.target.closest('#settleBtn')) { openManualSettle(); return; }
+  });
+  $('viewSwitch').addEventListener('click', function (e) {
+    var b = e.target.closest('button[data-v]');
+    if (!b) return;
+    if (viewMode !== b.dataset.v) { viewMode = b.dataset.v; renderLedger(); }
+  });
+
+  /* --- 右侧操作区（事件委托） --- */
+  $('ops').addEventListener('click', function (e) {
+    var btn = e.target.closest('[data-action]');
+    if (!btn || btn.disabled) return;
+    var act = btn.dataset.action;
+    var field = btn.dataset.field;
+    var val = btn.dataset.val;
+    if (act === 'pick') { G.sel[field] = Number(val); render(); }
+    else if (act === 'subPick') { if (G.flow && G.flow.sub) { G.flow.sub[field] = Number(val); render(); } }
+    else if (act === 'toggleOverride') { toggleOverride(Number(val)); }
+    else if (act === 'confirm') {
+      if (G.flow && G.flow.sub && (G.flow.sub.t === 'duel' || G.flow.sub.t === 'explode')) confirmSub();
+      else confirmCurrent();
+    }
+    else if (act === 'cancelSub') { if (G.flow && G.flow.sub) { G.flow.sub = null; render(); } }
+    else if (act === 'quickDuel') { openDuel(); }
+    else if (act === 'quickExplode') { openExplode(); }
+    else if (act === 'suggestPick') { G.settleDraft.winner = val; render(); }
+    else if (act === 'settleConfirm') { settleConfirm(); }
+    else if (act === 'settleContinue') { settleContinue(); }
+    else if (act === 'restart') { restartGame(); }
+  });
+  $('ops').addEventListener('input', function (e) {
+    if (e.target && e.target.id === 'settleReason' && G && G.settleDraft) G.settleDraft.reason = e.target.value;
+  });
+
+  /* --- 全局：规则按钮 / 弹窗遮罩 --- */
+  document.addEventListener('click', function (e) {
+    var t = e.target.closest ? e.target.closest('.rules-trigger') : null;
+    if (t) { e.preventDefault(); openRules(); }
+  });
+  $('modalOverlay').addEventListener('click', function (e) {
+    if (e.target === $('modalOverlay')) closeDialog();
+  });
+
+  window.addEventListener('resize', updateOrientation);
+  window.addEventListener('orientationchange', function () { setTimeout(updateOrientation, 80); });
+  setInterval(tickTimer, 500);
+}
+
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+else init();
+</script>
+</body>
+</html>
