@@ -32,13 +32,27 @@
     return document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
   }
 
+  function shortHash(value) {
+    var h = 5381;
+    for (var i = 0; i < value.length; i += 1) {
+      h = ((h << 5) + h + value.charCodeAt(i)) >>> 0;
+    }
+    return h.toString(36);
+  }
+
   function cleanKey(value) {
-    return String(value || '')
+    var key = String(value || '')
       .trim()
       .replace(/^\/+|\/+$/g, '')
       .replace(/\s+/g, '-')
-      .replace(/[^a-zA-Z0-9._/-]+/g, '-')
-      .slice(0, 120) || 'page';
+      .replace(/[^a-zA-Z0-9._/\-\u3400-\u9fff]+/g, '-')
+      .replace(/-+/g, '-')
+      .replace(/^[-/]+|[-/]+$/g, '');
+    if (!key) return 'page';
+    if (key.length > 68) {
+      key = key.slice(0, 54).replace(/[-/]+$/g, '') + '-' + shortHash(key);
+    }
+    return key;
   }
 
   function repoNameFromUrl() {

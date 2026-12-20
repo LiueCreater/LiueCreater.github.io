@@ -75,6 +75,16 @@
     return parts.year + ' 年 ' + parts.month + ' 月';
   }
 
+  function formatBeijingTime(value) {
+    if (!value) return '—';
+    var date = new Date(value);
+    if (isNaN(date.getTime())) return String(value);
+    var bj = new Date(date.getTime() + 8 * 60 * 60 * 1000);
+    function pad(n) { return String(n).padStart(2, '0'); }
+    return bj.getUTCFullYear() + '-' + pad(bj.getUTCMonth() + 1) + '-' + pad(bj.getUTCDate()) +
+      ' ' + pad(bj.getUTCHours()) + ':' + pad(bj.getUTCMinutes());
+  }
+
   function monthEnLabel(month) {
     var parts = parseMonth(month);
     if (!parts.year || !parts.month) return '';
@@ -122,7 +132,7 @@
     return 0;
   }
 
-  function normalizeItem(item) {
+  function normalizeItem(item, month) {
     if (!item || typeof item !== 'object' || typeof item.location !== 'string') return null;
     var location = item.location;
     var filename = typeof item.filename === 'string' && item.filename
@@ -143,6 +153,7 @@
       uploadtime: typeof item.uploadtime === 'string' ? item.uploadtime : '',
       updatetime: typeof item.updatetime === 'string' ? item.updatetime : '',
       ext: ext,
+      month: month || '',
     };
   }
 
@@ -165,7 +176,7 @@
       if (!res.ok) throw new Error('HTTP ' + res.status);
       return res.json().then(function (doc) {
         var list = doc && Array.isArray(doc.items) ? doc.items : [];
-        var items = list.map(normalizeItem).filter(Boolean).sort(compareBooks);
+        var items = list.map(function (item) { return normalizeItem(item, month); }).filter(Boolean).sort(compareBooks);
         if (!items.length) return null;
         return { month: month, items: items };
       });
@@ -212,7 +223,7 @@
           '<span class="book-format">' + esc(extLabel) + '</span>' +
           '<span class="book-size" title="' + esc(item.size) + ' 字节">' + esc(formatBytes(item.size)) + '</span>' +
         '</div>' +
-        '<h3 class="book-title" title="' + esc(item.filename) + '">' + UI.highlight(item.filename, query) + '</h3>' +
+        '<h3 class="book-title" title="' + esc(item.filename) + '"><button class="book-title-btn" type="button" data-book-open="' + esc(item.location) + '" aria-label="查看 ' + esc(item.filename) + ' 的基本信息与评论">' + UI.highlight(item.filename, query) + '</button></h3>' +
         '<p class="book-path" title="' + esc(item.location) + '">' + esc(item.location) + '</p>' +
         '<div class="book-meta">' +
           (uploadDate ? '<span class="book-meta-item">' + icons.clock + '<span>上传 ' + esc(uploadDate) + '</span></span>' : '') +
@@ -227,6 +238,72 @@
         '</div>' +
       '</article>'
     );
+  }
+
+  function findBook(location) {
+    var libs = [libraryCache, pageState.library];
+    for (var l = 0; l < libs.length; l += 1) {
+      var lib = libs[l];
+      if (!lib || !Array.isArray(lib.months)) continue;
+      for (var m = 0; m < lib.months.length; m += 1) {
+        var list = lib.months[m].items || [];
+        for (var i = 0; i < list.length; i += 1) {
+          if (list[i].location === location) return list[i];
+        }
+      }
+    }
+    return null;
+  }
+
+  function bookModalHTML(item) {
+    var ext = item.ext || 'file';
+    var extLabel = ext === 'file' ? 'FILE' : ext.toUpperCase();
+    var fileHref = blobFileUrl(item.location);
+    var downloadHref = item.rawlink;
+    var month = item.month ? monthLabel(item.month) : '—';
+
+    return (
+      '<div class="book-modal-theme" data-format="' + esc(ext) + '">' +
+        '<div class="site-modal-head">' +
+          '<span class="book-icon" aria-hidden="true">' + icons.book + '</span>' +
+          '<div>' +
+            '<span class="site-modal-kicker">图书详情 · ' + esc(extLabel) + '</span>' +
+            '<h2 class="site-modal-title">' + esc(item.filename) + '</h2>' +
+            '<div class="site-modal-sub">' + esc(item.location) + '</div>' +
+          '</div>' +
+        '</div>' +
+        '<section class="site-modal-section">' +
+          '<h3>基本信息</h3>' +
+          '<dl class="site-modal-meta">' +
+            '<div class="site-modal-meta-item"><dt>书名</dt><dd>' + esc(item.filename) + '</dd></div>' +
+            '<div class="site-modal-meta-item"><dt>格式</dt><dd>' + esc(extLabel) + '</dd></div>' +
+            '<div class="site-modal-meta-item"><dt>大小</dt><dd>' + esc(formatBytes(item.size)) + '（' + esc(item.size) + ' 字节）</dd></div>' +
+            '<div class="site-modal-meta-item"><dt>所在月份</dt><dd>' + esc(month) + '</dd></div>' +
+            '<div class="site-modal-meta-item"><dt>所在路径</dt><dd>' + esc(item.location) + '</dd></div>' +
+            '<div class="site-modal-meta-item"><dt>上传时间（北京时间）</dt><dd>' + esc(formatBeijingTime(item.uploadtime)) + '</dd></div>' +
+            '<div class="site-modal-meta-item"><dt>最后修改（北京时间）</dt><dd>' + esc(formatBeijingTime(item.updatetime)) + '</dd></div>' +
+          '</dl>' +
+        '</section>' +
+        '<div class="site-modal-actions">' +
+          '<a class="btn btn-ghost" href="' + esc(fileHref) + '" target="_blank" rel="noopener">' + icons.file + '<span>文件链接</span></a>' +
+          '<a class="btn btn-primary" href="' + esc(downloadHref) + '" target="_blank" rel="noopener" download>' + icons.download + '<span>下载链接</span></a>' +
+        '</div>' +
+        '<section class="site-modal-section site-modal-comments">' +
+          '<h3>评论</h3>' +
+          '<p class="site-modal-note">读过或在读这本书？欢迎在下方留下你的想法。</p>' +
+          '<div class="site-comments" data-comments data-comment-compact data-comment-key="books/' + esc(item.location) + '"></div>' +
+        '</section>' +
+      '</div>'
+    );
+  }
+
+  function openBookModal(location) {
+    var item = findBook(location);
+    if (!item || !window.SiteModal) return;
+    window.SiteModal.open({
+      label: item.filename + ' 详情',
+      html: bookModalHTML(item),
+    });
   }
 
   function stateErrorHTML(message) {
@@ -487,6 +564,13 @@
     bindEvents();
     load(false);
   }
+
+  document.addEventListener('click', function (e) {
+    var trigger = e.target.closest ? e.target.closest('[data-book-open]') : null;
+    if (!trigger) return;
+    e.preventDefault();
+    openBookModal(trigger.getAttribute('data-book-open'));
+  });
 
   function init() {
     initHomeShowcase();

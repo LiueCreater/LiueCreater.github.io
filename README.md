@@ -43,6 +43,7 @@
 │   │   ├── minigames.css   # 小游戏卡片、分组标题与配色
 │   │   ├── books.css       # 小说书架卡片、月份分组与格式配色
 │   │   ├── antools.css     # AnTools Harness 发行版卡片、插件卡片与详情弹窗
+│   │   ├── detail-modal.css # 小游戏与小说书架共用的详情弹窗样式
 │   │   └── comments.css    # 留言板预览、评论区与 giscus 容器样式
 │   ├── data/
 │   │   ├── giscus.json     # giscus 仓库 ID、分类 ID 与安装状态（workflow 自动生成）
@@ -53,8 +54,9 @@
 │   │   ├── theme.js        # 深色 / 浅色主题切换与持久化
 │   │   ├── main.js         # 公共逻辑：渲染、筛选、搜索、入场动画、页面过渡
 │   │   ├── repo.js         # 仓库详情页渲染
-│   │   ├── minigames.js    # 小游戏首页展示与列表页筛选、搜索
-│   │   ├── books.js        # 读取本站 bookslist/ 月度 JSON，渲染书架与文件 / 下载链接
+│   │   ├── detail-modal.js # 通用详情弹窗：滚动锁定、Esc 关闭、评论挂载与恢复
+│   │   ├── minigames.js    # 小游戏首页展示、列表筛选搜索、版本详情弹窗
+│   │   ├── books.js        # 读取本站 bookslist/ 月度 JSON，渲染书架、图书详情弹窗与文件 / 下载链接
 │   │   ├── antools.js      # 读取本站 plugins/，渲染发行版、插件搜索、详情与版本下载
 │   │   ├── comments.js     # 加载 giscus 评论（WebBoard 与各内容页）
 │   │   └── webboard.js     # 首页 WebBoard 最近留言预览
@@ -119,9 +121,17 @@
   href: "minigames/games/my-game.html",            // 相对于站点根目录
   icon: "gamepad",                                 // 可选：chess / stones / checkers / grid / cards / dice / chart / gamepad
   summary: "一句话简介",
+  detail: "详情弹窗里的详细介绍（可选，缺省使用 summary）",
+  version: "2.0",                                  // 可选：最新版本号
   tags: ["标签一", "标签二"],
+  versions: [                                      // 可选：按新到旧排列；缺省视为只有 href 一个当前版本
+    { version: "2.0", title: "版本标题", href: "minigames/gametools/my-game2.0.html", note: "最新版" },
+    { version: "1.0", title: "旧版标题", href: "minigames/gametools/my-game1.0.html", note: "旧版" },
+  ],
 }
 ```
+
+卡片交互：点击卡片标题或右上角箭头，打开详情弹窗，展示详细介绍、全部可用版本和各版本入口，并在弹窗内挂载该小游戏的独立评论区；点击右下角「开始」直接进入 `versions[0].href`（未配置 `versions` 时为 `href`）。首页预览与 `minigames.html` 共用同一套卡片和弹窗逻辑。
 
 首页「小游戏与桌游工具」区块、`minigames.html` 的筛选 / 搜索与数量统计都会自动更新，不需要改 HTML。
 
@@ -135,6 +145,7 @@
 
 - 首页展示最新有书的月份预览与图书总数；`books.html` 按月份分组展示全部图书，支持搜索和按月份筛选。
 - 每张图书卡片提供「文件链接」（GitHub 文件页面）与「下载链接」（JSON 里的 `rawlink` 原文件直链）。
+- 点击书名打开图书详情弹窗，展示书名、格式、大小、所在月份、路径、上传时间与最后修改时间（北京时间），并提供文件 / 下载链接与该书的独立评论区。
 - 书籍新增、修改、移动或删除由 PersonalFiction 的 GitHub Actions 自动更新其 `BooksList/` 月度 JSON；本站的 `.github/workflows/sync-bookslist.yml` 每 5 分钟以及被手动 / `repository_dispatch` 触发时，从 PersonalFiction 拉取 `BooksList/List*.json` 与 `bookdirs.json` 到 `bookslist/`，校验 JSON 后提交并推送到本站 `main`，GitHub Pages 自动更新。
 - 也可以在 Actions 页面手动运行 `Sync BooksList` 工作流立即同步；本站 `bookslist/` 有变动时也会自动触发校验同步。
 - 如需在 PersonalFiction 的 BooksList 更新后立即同步，可在 PersonalFiction 仓库添加名为 `WEBSITE_SYNC_TOKEN` 的 Secret（对本站有写权限的 PAT）；其 `BooksList Sync` 工作流会在索引变化后通过 `repository_dispatch` 立即触发本站 `Sync BooksList`。未配置该 Secret 时，由本站每 5 分钟定时同步兜底。
@@ -191,7 +202,9 @@ books: {
 }
 ```
 
-插件下载直链为 `https://raw.githubusercontent.com/LiueCreater/AnTools-Plugins/main/<包名>/<zip 文件名>`，用 `plugin.json` 里的 `sha256` 校验即可。### AnTools Harness 展示页
+插件下载直链为 `https://raw.githubusercontent.com/LiueCreater/AnTools-Plugins/main/<包名>/<zip 文件名>`，用 `plugin.json` 里的 `sha256` 校验即可。
+
+### AnTools Harness 展示页
 
 `antools.html`（顶部导航「AnTools Harness」）包含两部分：
 
@@ -213,6 +226,8 @@ books: {
 - 留言板：`LiueCreater.github.io/messages`（首页 WebBoard 与 `webboard.html` 共用这一条 Discussion）
 - 内容页评论：`LiueCreater.github.io/comments/<page-key>`，例如 `LiueCreater.github.io/comments/books`、`LiueCreater.github.io/comments/repo/AnTools-Harness`
 - 插件独立评论：`LiueCreater.github.io/comments/antools/<包名>`，在 AnTools Harness 插件详情弹窗内展示；打开弹窗时会自动挂载该插件的独立评论区，关闭后释放，不影响页面评论区。
+- 小游戏 / 工具独立评论：`LiueCreater.github.io/comments/minigames/<id>`，在游戏 / 工具详情弹窗内展示。
+- 图书独立评论：`LiueCreater.github.io/comments/books/<location>`，在图书详情弹窗内展示；key 规范化时保留中文，过长时自动截断并追加短哈希避免不同书籍串评论。
 - 以后接入其他站点时，按 `<source>/messages` 与 `<source>/comments/<page-key>` 继续扩展，具体约定见 Discussions 仓库的 `README.md` 与对应目录说明。
 
 工作方式：

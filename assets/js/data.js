@@ -347,10 +347,26 @@ window.SITE_DATA = {
         name: "狼人杀记录板",
         en: "Werewolf Board",
         group: "tools",
-        href: "minigames/gametools/langrensha-demo0.3.2.html",
+        version: "2.0",
+        href: "minigames/gametools/werewolf2.0.html",
         icon: "cards",
         summary: "狼人杀发牌机与法官记录板，覆盖夜间流程、警长竞选与多种角色技能结算。",
+        detail: "狼人杀记录板提供法官记录与发牌辅助。当前推荐使用 2.0 法官板；同时保留 0.3.2 发牌机 & 法官记录板旧版本，可按需选择版本进入。",
         tags: ["桌游", "多人"],
+        versions: [
+          {
+            version: "2.0",
+            title: "狼人杀 · 法官板",
+            href: "minigames/gametools/werewolf2.0.html",
+            note: "最新版 · 法官板",
+          },
+          {
+            version: "0.3.2",
+            title: "狼人杀 · 发牌机 & 法官记录板",
+            href: "minigames/gametools/werewolf0.3.2.html",
+            note: "旧版 · 发牌机与法官记录板",
+          },
+        ],
       },
       {
         id: "dice",

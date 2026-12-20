@@ -1,0 +1,335 @@
+/* ==========================================================================
+   通用详情弹窗（小游戏 / 桌游工具 / 小说书架）
+   ========================================================================== */
+
+.site-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  display: grid;
+  place-items: center;
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  padding: 20px;
+}
+
+.site-modal[hidden] {
+  display: none;
+}
+
+.site-modal-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(10, 12, 16, 0.55);
+  backdrop-filter: blur(5px);
+  -webkit-backdrop-filter: blur(5px);
+}
+
+.site-modal-panel {
+  position: relative;
+  z-index: 1;
+  width: min(720px, 100%);
+  max-height: min(88vh, 880px);
+  max-height: min(88dvh, 880px);
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+  padding: 26px 26px 24px;
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  background: var(--card);
+  box-shadow: var(--shadow-hover);
+  animation: siteModalIn 0.25s var(--ease-out) both;
+}
+
+@keyframes siteModalIn {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+body.modal-open {
+  overflow: hidden;
+}
+
+.site-modal-close {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  z-index: 2;
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--bg);
+  color: var(--text-soft);
+  font-size: 19px;
+  line-height: 1;
+  cursor: pointer;
+  transition: color 0.2s ease, border-color 0.2s ease, background-color 0.2s ease;
+}
+
+.site-modal-close:hover {
+  color: var(--text);
+  border-color: var(--line-strong);
+  background: var(--bg-soft);
+}
+
+.site-modal-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding-right: 42px;
+}
+
+.site-modal-head .mg-icon,
+.site-modal-head .book-icon {
+  flex: none;
+  width: 50px;
+  height: 50px;
+  border-radius: 14px;
+}
+
+.site-modal-head .mg-icon svg,
+.site-modal-head .book-icon svg {
+  width: 24px;
+  height: 24px;
+}
+
+.site-modal-kicker {
+  display: block;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.site-modal-title {
+  margin-top: 3px;
+  font-size: 24px;
+  line-height: 1.3;
+  letter-spacing: -0.025em;
+  font-weight: 700;
+  word-break: break-word;
+}
+
+.site-modal-sub {
+  margin-top: 6px;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  line-height: 1.6;
+  word-break: break-all;
+}
+
+.site-modal-section {
+  margin-top: 22px;
+}
+
+.site-modal-section h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+  font-size: 14px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+
+.site-modal-section h3::before {
+  content: "";
+  width: 3px;
+  height: 14px;
+  border-radius: 2px;
+  background: var(--mg-color, var(--book-color, var(--accent)));
+}
+
+.site-modal-desc {
+  color: var(--text-soft);
+  font-size: 14px;
+  line-height: 1.9;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.site-modal-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 12px;
+}
+
+.site-modal-meta {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px;
+}
+
+.site-modal-meta-item {
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: var(--bg);
+  min-width: 0;
+}
+
+.site-modal-meta-item dt {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.site-modal-meta-item dd {
+  margin-top: 3px;
+  font-size: 12.5px;
+  line-height: 1.55;
+  word-break: break-all;
+}
+
+.site-versions {
+  display: grid;
+  gap: 8px;
+}
+
+.site-version {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 13px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--bg);
+}
+
+.site-version-main {
+  min-width: 0;
+  flex: 1;
+}
+
+.site-version-name {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.site-version-badge {
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 600;
+}
+
+.site-version-title {
+  margin-top: 3px;
+  color: var(--text-soft);
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+.site-version-meta {
+  margin-top: 3px;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  line-height: 1.55;
+  word-break: break-all;
+}
+
+.site-modal-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+  margin-top: 20px;
+}
+
+.site-modal-actions .btn {
+  text-decoration: none;
+}
+
+.site-modal-comments {
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
+}
+
+.site-modal-note {
+  margin: -2px 0 12px;
+  color: var(--muted);
+  font-size: 12.5px;
+  line-height: 1.7;
+}
+
+.site-comments {
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--bg);
+}
+
+.site-comments .comments-body {
+  min-height: 80px;
+}
+
+.site-comments .comments-status {
+  padding: 22px 12px;
+}
+
+.site-comments .giscus {
+  min-height: 100px;
+}
+
+.site-comments .giscus-frame {
+  width: 100%;
+  border: none;
+}
+
+@media (max-width: 760px) {
+  .site-modal {
+    padding: 12px;
+  }
+
+  .site-modal-panel {
+    padding: 22px 18px 20px;
+    max-height: 90vh;
+    max-height: 90dvh;
+  }
+
+  .site-modal-meta {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .site-version {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .site-version .btn {
+    width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .site-modal-panel {
+    animation: none;
+  }
+}

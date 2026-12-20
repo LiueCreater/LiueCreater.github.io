@@ -211,6 +211,25 @@
   color: var(--book-color, var(--accent));
 }
 
+.book-title-btn {
+  display: inline;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  line-height: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.book-title-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
 .book-path {
   position: relative;
   z-index: 1;
@@ -312,61 +331,75 @@
 }
 
 /* 格式配色（浅色） */
-.book-card[data-format="txt"] {
+.book-card[data-format="txt"],
+.book-modal-theme[data-format="txt"] {
   --book-color: #2563eb;
   --book-bg: rgba(37, 99, 235, 0.09);
 }
-.book-card[data-format="epub"] {
+.book-card[data-format="epub"],
+.book-modal-theme[data-format="epub"] {
   --book-color: #15803d;
   --book-bg: rgba(21, 128, 61, 0.09);
 }
-.book-card[data-format="azw3"] {
+.book-card[data-format="azw3"],
+.book-modal-theme[data-format="azw3"] {
   --book-color: #b45309;
   --book-bg: rgba(180, 83, 9, 0.10);
 }
-.book-card[data-format="pdf"] {
+.book-card[data-format="pdf"],
+.book-modal-theme[data-format="pdf"] {
   --book-color: #dc2626;
   --book-bg: rgba(220, 38, 38, 0.09);
 }
-.book-card[data-format="html"] {
+.book-card[data-format="html"],
+.book-modal-theme[data-format="html"] {
   --book-color: #0e7490;
   --book-bg: rgba(14, 116, 144, 0.09);
 }
-.book-card[data-format="mobi"] {
+.book-card[data-format="mobi"],
+.book-modal-theme[data-format="mobi"] {
   --book-color: #7c3aed;
   --book-bg: rgba(124, 58, 237, 0.09);
 }
-.book-card[data-format="md"] {
+.book-card[data-format="md"],
+.book-modal-theme[data-format="md"] {
   --book-color: #475569;
   --book-bg: rgba(71, 85, 105, 0.10);
 }
 
 /* 格式配色（深色） */
-[data-theme="dark"] .book-card[data-format="txt"] {
+[data-theme="dark"] .book-card[data-format="txt"],
+[data-theme="dark"] .book-modal-theme[data-format="txt"] {
   --book-color: #93c5fd;
   --book-bg: rgba(147, 197, 253, 0.12);
 }
-[data-theme="dark"] .book-card[data-format="epub"] {
+[data-theme="dark"] .book-card[data-format="epub"],
+[data-theme="dark"] .book-modal-theme[data-format="epub"] {
   --book-color: #86efac;
   --book-bg: rgba(134, 239, 172, 0.11);
 }
-[data-theme="dark"] .book-card[data-format="azw3"] {
+[data-theme="dark"] .book-card[data-format="azw3"],
+[data-theme="dark"] .book-modal-theme[data-format="azw3"] {
   --book-color: #fcd34d;
   --book-bg: rgba(252, 211, 77, 0.11);
 }
-[data-theme="dark"] .book-card[data-format="pdf"] {
+[data-theme="dark"] .book-card[data-format="pdf"],
+[data-theme="dark"] .book-modal-theme[data-format="pdf"] {
   --book-color: #fca5a5;
   --book-bg: rgba(252, 165, 165, 0.11);
 }
-[data-theme="dark"] .book-card[data-format="html"] {
+[data-theme="dark"] .book-card[data-format="html"],
+[data-theme="dark"] .book-modal-theme[data-format="html"] {
   --book-color: #67e8f9;
   --book-bg: rgba(103, 232, 249, 0.10);
 }
-[data-theme="dark"] .book-card[data-format="mobi"] {
+[data-theme="dark"] .book-card[data-format="mobi"],
+[data-theme="dark"] .book-modal-theme[data-format="mobi"] {
   --book-color: #c4b5fd;
   --book-bg: rgba(196, 181, 253, 0.12);
 }
-[data-theme="dark"] .book-card[data-format="md"] {
+[data-theme="dark"] .book-card[data-format="md"],
+[data-theme="dark"] .book-modal-theme[data-format="md"] {
   --book-color: #cbd5e1;
   --book-bg: rgba(203, 213, 225, 0.10);
 }

@@ -40,8 +40,34 @@
     return groupMap[item.group] || { id: item.group, name: item.group, en: '' };
   }
 
+  function versionsOf(item) {
+    var list = Array.isArray(item.versions) ? item.versions.filter(Boolean) : [];
+    if (list.length) {
+      return list.map(function (entry) {
+        return typeof entry === 'string' ? { version: entry, href: item.href || '#' } : entry;
+      });
+    }
+    return [{ version: item.version || '', title: item.name || '', href: item.href || '#', note: '' }];
+  }
+
+  function latestOf(item) {
+    return versionsOf(item)[0] || { href: item.href || '#' };
+  }
+
   function itemHref(item) {
-    return item.href || '#';
+    var latest = latestOf(item);
+    return latest.href || item.href || '#';
+  }
+
+  function pathOf(href) {
+    return String(href || '').replace(/^minigames\//, '');
+  }
+
+  function findItem(id) {
+    for (var i = 0; i < items.length; i += 1) {
+      if (items[i].id === id) return items[i];
+    }
+    return null;
   }
 
   function iconOf(item) {
@@ -54,25 +80,93 @@
       return '<span class="tag">' + esc(tag) + '</span>';
     }).join('');
     var href = itemHref(item);
-    var path = href.replace(/^minigames\//, '');
+    var path = pathOf(href);
 
     return (
-      '<a class="mg-card" data-group="' + esc(item.group) + '" href="' + esc(href) + '" data-reveal style="--reveal-delay:' + Math.min(index, 8) * 45 + 'ms" aria-label="打开 ' + esc(item.name) + '">' +
+      '<article class="mg-card" data-group="' + esc(item.group) + '" data-reveal style="--reveal-delay:' + Math.min(index, 8) * 45 + 'ms">' +
         '<div class="mg-card-top">' +
           '<span class="mg-icon" aria-hidden="true">' + iconOf(item) + '</span>' +
           '<span class="mg-badge">' + esc(group.name) + '</span>' +
-          '<span class="mg-launch" aria-hidden="true">' + UI.icons.arrowUpRight + '</span>' +
+          '<button class="mg-launch" type="button" data-mg-open="' + esc(item.id) + '" aria-label="查看 ' + esc(item.name) + ' 详细介绍">' + UI.icons.arrowUpRight + '</button>' +
         '</div>' +
-        '<h3>' + UI.highlight(item.name, query) + '</h3>' +
+        '<h3><button class="mg-title-btn" type="button" data-mg-open="' + esc(item.id) + '">' + UI.highlight(item.name, query) + '</button></h3>' +
         (item.en ? '<span class="mg-en">' + esc(item.en) + '</span>' : '') +
         '<p class="mg-desc">' + UI.highlight(item.summary || '', query) + '</p>' +
         (tags ? '<div class="mg-tags">' + tags + '</div>' : '') +
         '<div class="mg-foot">' +
           '<span class="mg-path">' + esc(path) + '</span>' +
-          '<span class="mg-play">开始 ' + UI.icons.arrowSmall + '</span>' +
+          '<a class="mg-play" href="' + esc(href) + '" aria-label="开始 ' + esc(item.name) + '（最新版本）">开始 ' + UI.icons.arrowSmall + '</a>' +
         '</div>' +
-      '</a>'
+      '</article>'
     );
+  }
+
+  function modalHTML(item) {
+    var group = groupOf(item);
+    var versions = versionsOf(item);
+    var latestHref = itemHref(item);
+    var detail = item.detail || item.summary || '暂无详细介绍。';
+    var tags = (item.tags || []).map(function (tag) {
+      return '<span class="tag">' + esc(tag) + '</span>';
+    }).join('');
+
+    var versionRows = versions.map(function (version, index) {
+      var href = version.href || latestHref;
+      var label = version.version ? 'v' + version.version : '当前版本';
+      var title = version.title || item.name;
+      var note = version.note ? ' · ' + version.note : '';
+      return (
+        '<div class="site-version">' +
+          '<div class="site-version-main">' +
+            '<div class="site-version-name">' + esc(label) +
+              (index === 0 ? '<span class="site-version-badge">最新</span>' : '') +
+            '</div>' +
+            '<div class="site-version-title">' + esc(title) + '</div>' +
+            '<div class="site-version-meta">' + esc(pathOf(href)) + esc(note) + '</div>' +
+          '</div>' +
+          '<a class="btn btn-primary btn-sm" href="' + esc(href) + '">打开 ' + UI.icons.arrowSmall + '</a>' +
+        '</div>'
+      );
+    }).join('');
+
+    return (
+      '<div class="mg-modal-theme" data-group="' + esc(item.group) + '">' +
+        '<div class="site-modal-head">' +
+          '<span class="mg-icon" aria-hidden="true">' + iconOf(item) + '</span>' +
+          '<div>' +
+            '<span class="site-modal-kicker">' + esc(group.name) + (group.en ? ' · ' + esc(group.en) : '') + '</span>' +
+            '<h2 class="site-modal-title">' + esc(item.name) + '</h2>' +
+            (item.en ? '<div class="site-modal-sub">' + esc(item.en) + '</div>' : '') +
+          '</div>' +
+        '</div>' +
+        '<section class="site-modal-section">' +
+          '<h3>详细介绍</h3>' +
+          '<p class="site-modal-desc">' + esc(detail) + '</p>' +
+          (tags ? '<div class="site-modal-tags">' + tags + '</div>' : '') +
+        '</section>' +
+        '<section class="site-modal-section">' +
+          '<h3>可用版本（' + versions.length + '）</h3>' +
+          '<div class="site-versions">' + versionRows + '</div>' +
+        '</section>' +
+        '<div class="site-modal-actions">' +
+          '<a class="btn btn-primary" href="' + esc(latestHref) + '">开始最新版本 ' + UI.icons.arrowSmall + '</a>' +
+        '</div>' +
+        '<section class="site-modal-section site-modal-comments">' +
+          '<h3>评论</h3>' +
+          '<p class="site-modal-note">对这个小游戏或工具有想法、发现问题，可以在下方留言。</p>' +
+          '<div class="site-comments" data-comments data-comment-compact data-comment-key="minigames/' + esc(item.id) + '"></div>' +
+        '</section>' +
+      '</div>'
+    );
+  }
+
+  function openMinigameModal(id) {
+    var item = findItem(id);
+    if (!item || !window.SiteModal) return;
+    window.SiteModal.open({
+      label: item.name + ' 详情',
+      html: modalHTML(item),
+    });
   }
 
   function updateTotalCounts() {
@@ -269,6 +363,13 @@
       });
     }
   }
+
+  document.addEventListener('click', function (e) {
+    var trigger = e.target.closest ? e.target.closest('[data-mg-open]') : null;
+    if (!trigger) return;
+    e.preventDefault();
+    openMinigameModal(trigger.getAttribute('data-mg-open'));
+  });
 
   function init() {
     renderHomeShowcase();

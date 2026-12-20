@@ -5,22 +5,26 @@
    ========================================================================== */
 
 /* 分组配色 */
-.mg-card[data-group="games"] {
+.mg-card[data-group="games"],
+.mg-modal-theme[data-group="games"] {
   --mg-color: #2563eb;
   --mg-bg: rgba(37, 99, 235, 0.09);
 }
 
-.mg-card[data-group="tools"] {
+.mg-card[data-group="tools"],
+.mg-modal-theme[data-group="tools"] {
   --mg-color: #b45309;
   --mg-bg: rgba(180, 83, 9, 0.10);
 }
 
-[data-theme="dark"] .mg-card[data-group="games"] {
+[data-theme="dark"] .mg-card[data-group="games"],
+.mg-modal-theme[data-group="games"] {
   --mg-color: #93c5fd;
   --mg-bg: rgba(147, 197, 253, 0.12);
 }
 
-[data-theme="dark"] .mg-card[data-group="tools"] {
+[data-theme="dark"] .mg-card[data-group="tools"],
+.mg-modal-theme[data-group="tools"] {
   --mg-color: #fcd34d;
   --mg-bg: rgba(252, 211, 77, 0.11);
 }
@@ -171,8 +175,18 @@
   place-items: center;
   width: 26px;
   height: 26px;
+  padding: 0;
+  border: 0;
+  background: transparent;
   color: var(--muted);
+  cursor: pointer;
   transition: transform 0.3s var(--ease-out), color 0.25s ease;
+}
+
+.mg-launch:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+  border-radius: 6px;
 }
 
 .mg-card:hover .mg-launch {
@@ -192,6 +206,25 @@
 
 .mg-card:hover h3 {
   color: var(--accent);
+}
+
+.mg-title-btn {
+  display: inline;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  line-height: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.mg-title-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+  border-radius: 4px;
 }
 
 .mg-card .mg-en {
@@ -258,7 +291,14 @@
   font-family: var(--font-sans);
   font-size: 12px;
   font-weight: 550;
+  text-decoration: none;
   transition: color 0.2s ease, gap 0.25s var(--ease-out);
+}
+
+.mg-play:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+  border-radius: 4px;
 }
 
 .mg-play svg {
