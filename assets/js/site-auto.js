@@ -16,13 +16,13 @@ window.SITE_AUTO = {
     "updatedAt": "2026-12-16"
   },
   "books": {
-    "total": 20,
+    "total": 63,
     "directories": 2,
     "directoryNames": "Collectanea、Debugs",
     "latestMonth": "2026-12",
     "latestMonthLabel": "2026 年 12 月",
     "earliestMonth": "2026-12",
-    "updatedAt": "2026-12-18",
+    "updatedAt": "2026-12-21",
     "formats": "txt"
   }
 };
