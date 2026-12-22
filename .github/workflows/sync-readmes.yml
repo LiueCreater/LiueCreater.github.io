@@ -1,0 +1,51 @@
+name: Sync Repository READMEs
+
+on:
+  schedule:
+    - cron: "*/30 * * * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - ".github/scripts/sync_readmes.py"
+      - ".github/workflows/sync-readmes.yml"
+      - "assets/js/data.js"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: site-data-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    if: github.event_name == 'workflow_dispatch' || github.event_name == 'schedule' || !contains(github.event.head_commit.message, '[skip readmes]')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: 同步各仓库 README 到本站
+        run: python3 .github/scripts/sync_readmes.py
+
+      - name: 提交
+        run: |
+          set -e
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A -- assets/data/readmes.json
+          if git diff --cached --quiet; then
+            echo "README 数据无变化"
+            exit 0
+          fi
+          git commit -m "chore: 同步仓库 README 数据 [skip readmes]"
+          for i in 1 2 3; do
+            git pull --rebase origin main && git push origin HEAD:main && exit 0
+            echo "第 $i 次推送失败，重试"
+            sleep 3
+          done
+          exit 1
