@@ -1,0 +1,36 @@
+name: Apply 2048 Fix
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/apply-2048-fix.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Download and apply
+        run: |
+          set -e
+          curl -fL "https://aka.doubaocdn.com/s/OSymgD2gN0" -o /tmp/bundle.zip
+          unzip -q -o /tmp/bundle.zip -d /tmp/bundle
+          cp /tmp/bundle/minigames/games/2048.html minigames/games/2048.html
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- minigames/games/2048.html
+          git diff --cached --stat
+          if git diff --cached --quiet; then echo "no changes"; exit 0; fi
+          git commit -m "fix(2048): 棋盘与方块改用响应式布局，随窗口自动缩放"
+          for i in 1 2 3; do
+            git pull --rebase origin main && git push origin HEAD:main && exit 0
+            echo "push retry $i"
+            sleep 3
+          done
+          exit 1
