@@ -19,7 +19,8 @@
 │   ├── workflows/
 │   │   ├── sync-bookslist.yml  # 定时 / 手动从 PersonalFiction 同步 bookslist/
 │   │   ├── sync-webboard.yml   # 同步 giscus 配置与最近留言到 assets/data/
-│   │   └── sync-plugins.yml    # 同步 AnTools-Plugins 插件索引与 AnTools-Harness 最新发行版到 plugins/
+│   │   ├── sync-plugins.yml    # 同步 AnTools-Plugins 插件索引与 AnTools-Harness 最新发行版到 plugins/
+│   │   └── sync-readmes.yml    # 定时 / 手动同步各仓库 README 到 assets/data/readmes.json
 │   └── scripts/
 │       ├── sync_webboard.py    # 调用 giscus API 生成 webboard.json / giscus.json
 │       ├── sync_plugins.py     # 拉取插件 index.json / plugin.json 与发行版数据写入 plugins/
@@ -48,6 +49,7 @@
 │   │   └── comments.css    # 留言板预览、评论区与 giscus 容器样式
 │   ├── data/
 │   │   ├── giscus.json     # giscus 仓库 ID、分类 ID 与安装状态（workflow 自动生成）
+│   │   ├── readmes.json    # 各仓库 README 内容与来源信息（workflow 自动生成）
 │   │   └── webboard.json   # 最近留言与总数（workflow 自动生成）
 │   ├── js/
 │   │   ├── data.js         # 站点配置：分类、仓库、小游戏与书架配置（支持 {{auto.key}} 占位符）
@@ -96,7 +98,7 @@
 
 首页统计、分类数量、精选卡片、列表页搜索 / 筛选 / 排序、详情页都会自动更新，不需要改 HTML。
 
-仓库详情页还会自动读取仓库根目录的 README（默认 `README.md`，找不到时依次尝试 `readme.md` / `README` / `README.markdown` / `readme.markdown`），用 `marked` 解析并通过 `DOMPurify` 清洗后展示，同时把 README 里的相对图片、链接解析到 GitHub 对应地址。可在仓库对象中通过 `branch`（默认 `main`）和 `readme`（字符串或文件名数组）覆盖默认行为；若仓库需要额外认证或不希望加载 README，可设置 `readme: false`。
+仓库详情页会自动展示仓库根目录的 README（默认 `README.md`，找不到时依次尝试 `readme.md` / `README` / `README.markdown` / `readme.markdown`），用 `marked` 解析并通过 `DOMPurify` 清洗后展示，同时把 README 里的相对图片、链接解析到 GitHub 对应地址。`.github/workflows/sync-readmes.yml` 每 30 分钟及手动触发时运行 `.github/scripts/sync_readmes.py`，把 `data.js` 中所有仓库的 README 内容同步到本站 `assets/data/readmes.json`；页面优先读取同源 JSON，避免浏览器直接访问 raw.githubusercontent.com 时的 CORS / DNS 问题，JSON 中暂无对应仓库时再回退到 raw 直连。可在仓库对象中通过 `branch`（默认 `main`）和 `readme`（字符串或文件名数组）覆盖默认行为；若仓库需要额外认证或不希望加载 README，可设置 `readme: false`。
 
 ## 新增分类
 

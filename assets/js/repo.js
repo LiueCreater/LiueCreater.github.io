@@ -113,12 +113,23 @@
     var coords = repoCoordinates(repo);
     var site = (window.SITE_DATA && window.SITE_DATA.site) || {};
     var branch = repo.branch || site.branch || 'main';
-    var rawRepoBase = 'https://raw.githubusercontent.com/' + coords.owner + '/' + coords.name + '/' + branch + '/';
-    var blobRepoBase = 'https://github.com/' + coords.owner + '/' + coords.name + '/blob/' + branch + '/';
     var sourceLink = detail.querySelector('#repoReadmeSource');
     var files = Array.isArray(repo.readme)
       ? repo.readme.slice()
       : (repo.readme ? [repo.readme] : README_CANDIDATES.slice());
+
+    function badgeLink() {
+      return '<a class="btn btn-ghost btn-sm" href="' + (repo.repoUrl || '#') + '#readme" target="_blank" rel="noopener">在 GitHub 查看 ↗</a>';
+    }
+
+    function showMissing() {
+      box.innerHTML =
+        '<div class="readme-state">' +
+          '<strong>暂未找到 README</strong>' +
+          '<span>该仓库根目录下没有可显示的 README 文件。</span>' +
+          '<div class="readme-state-actions">' + badgeLink() + '</div>' +
+        '</div>';
+    }
 
     function showError(message) {
       box.innerHTML =
@@ -127,47 +138,87 @@
           '<span>' + (window.SiteUI ? window.SiteUI.escapeHtml(message || '请检查网络连接后再试。') : '请检查网络连接后再试。') + '</span>' +
           '<div class="readme-state-actions">' +
             '<button class="btn btn-ghost btn-sm" type="button" data-readme-retry>重新加载</button>' +
-            '<a class="btn btn-ghost btn-sm" href="' + (repo.repoUrl || '#') + '#readme" target="_blank" rel="noopener">在 GitHub 查看 ↗</a>' +
+            badgeLink() +
           '</div>' +
         '</div>';
       var retry = box.querySelector('[data-readme-retry]');
       if (retry) retry.addEventListener('click', load);
     }
 
-    function load() {
+    function renderReadme(result, activeBranch) {
+      var rawBase = 'https://raw.githubusercontent.com/' + coords.owner + '/' + coords.name + '/' + activeBranch + '/';
+      var blobBase = 'https://github.com/' + coords.owner + '/' + coords.name + '/blob/' + activeBranch + '/';
+      if (sourceLink && result.file) sourceLink.setAttribute('href', blobBase + encodePath(result.file));
+      if (!result.text || !result.text.trim()) {
+        box.innerHTML =
+          '<div class="readme-state">' +
+            '<strong>README 暂无内容</strong>' +
+            '<span>仓库中的 README 文件目前为空。</span>' +
+            '<div class="readme-state-actions">' + badgeLink() + '</div>' +
+          '</div>';
+        return;
+      }
+      if (!window.marked || !window.marked.parse || !window.DOMPurify) {
+        showError('Markdown 渲染组件加载失败，请刷新页面重试。');
+        return;
+      }
+      var rawHtml;
+      try {
+        rawHtml = window.marked.parse(result.text, { gfm: true, breaks: false });
+      } catch (e) {
+        showError('README 内容解析失败。');
+        return;
+      }
+      var safeHtml = window.DOMPurify.sanitize(rawHtml, {
+        USE_PROFILES: { html: true },
+        FORBID_TAGS: ['style', 'script', 'iframe', 'form', 'button'],
+      });
+      box.innerHTML = safeHtml;
+      addHeadingAnchors(box);
+      var slash = result.file.lastIndexOf('/');
+      var dir = slash >= 0 ? result.file.slice(0, slash + 1) : '';
+      resolveReadmeUrls(box, blobBase + encodePath(dir), rawBase + encodePath(dir));
+    }
+
+    function loadFromRaw() {
+      var rawBase = 'https://raw.githubusercontent.com/' + coords.owner + '/' + coords.name + '/' + branch + '/';
       box.innerHTML = '<div class="readme-state readme-loading">正在读取 README…</div>';
-      loadReadmeFile(files, 0, rawRepoBase).then(function (result) {
+      return loadReadmeFile(files, 0, rawBase).then(function (result) {
         if (!result) {
-          showError('该仓库根目录暂未找到 README 文件。');
+          showMissing();
           return;
         }
-        if (sourceLink) sourceLink.setAttribute('href', blobRepoBase + encodePath(result.file));
-        if (!result.text || !result.text.trim()) {
-          box.innerHTML = '<div class="readme-state"><strong>README 暂无内容</strong><span>仓库中的 README 文件目前为空。</span></div>';
-          return;
-        }
-        if (!window.marked || !window.marked.parse || !window.DOMPurify) {
-          showError('Markdown 渲染组件加载失败，请刷新页面重试。');
-          return;
-        }
-        var rawHtml;
-        try {
-          rawHtml = window.marked.parse(result.text, { gfm: true, breaks: false });
-        } catch (e) {
-          showError('README 内容解析失败。');
-          return;
-        }
-        var safeHtml = window.DOMPurify.sanitize(rawHtml, {
-          USE_PROFILES: { html: true },
-          FORBID_TAGS: ['style', 'script', 'iframe', 'form', 'button'],
-        });
-        box.innerHTML = safeHtml;
-        addHeadingAnchors(box);
-        var slash = result.file.lastIndexOf('/');
-        var dir = slash >= 0 ? result.file.slice(0, slash + 1) : '';
-        resolveReadmeUrls(box, blobRepoBase + encodePath(dir), rawRepoBase + encodePath(dir));
+        renderReadme(result, branch);
       }).catch(function (err) {
         showError(err && err.name === 'AbortError' ? '请求超时，请稍后重试。' : '请检查网络连接后再试。');
+      });
+    }
+
+    function loadFromSite() {
+      var url = new URL('assets/data/readmes.json?v=' + Date.now(), document.baseURI).href;
+      return fetchText(url, 10000).then(function (res) {
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        return res.json();
+      }).then(function (doc) {
+        var entry = doc && doc.repos && doc.repos[repo.name];
+        if (!entry || typeof entry.markdown !== 'string') return false;
+        if (entry.status === 'missing') {
+          showMissing();
+          return true;
+        }
+        if (entry.status === 'disabled') return true;
+        renderReadme({ text: entry.markdown, file: entry.file || files[0] || 'README.md' }, entry.branch || branch);
+        return true;
+      });
+    }
+
+    function load() {
+      box.innerHTML = '<div class="readme-state readme-loading">正在读取 README…</div>';
+      loadFromSite().then(function (handled) {
+        if (!handled) return loadFromRaw();
+        return null;
+      }).catch(function () {
+        return loadFromRaw();
       });
     }
 
