@@ -1,0 +1,332 @@
+/* ==========================================================================
+   仓库详情页 README 渲染
+   ========================================================================== */
+
+.readme-card {
+  scroll-margin-top: 88px;
+}
+
+.readme-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+
+.readme-head h2 {
+  margin-bottom: 0;
+}
+
+.readme-source {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  transition: color 0.2s ease;
+}
+
+.readme-source:hover {
+  color: var(--accent);
+}
+
+.readme-source svg {
+  width: 12px;
+  height: 12px;
+}
+
+.readme-body {
+  min-height: 64px;
+  color: var(--text-soft);
+  font-size: 14.5px;
+  line-height: 1.85;
+  overflow-wrap: anywhere;
+}
+
+.readme-state {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  padding: 28px 18px;
+  border: 1px dashed var(--line-strong);
+  border-radius: 12px;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.7;
+  text-align: center;
+}
+
+.readme-state strong {
+  color: var(--text);
+  font-size: 15px;
+  font-weight: 620;
+}
+
+.readme-state-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.readme-state-actions .btn {
+  text-decoration: none;
+}
+
+/* Markdown 内容排版 */
+.readme-body > :first-child {
+  margin-top: 0;
+}
+
+.readme-body > :last-child {
+  margin-bottom: 0;
+}
+
+.readme-body h1,
+.readme-body h2,
+.readme-body h3,
+.readme-body h4,
+.readme-body h5,
+.readme-body h6 {
+  display: block;
+  margin: 0 0 12px;
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-weight: 680;
+  line-height: 1.4;
+  letter-spacing: -0.02em;
+  scroll-margin-top: 88px;
+}
+
+.readme-body h1 {
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--line);
+  font-size: 24px;
+}
+
+.readme-body h2 {
+  margin-top: 28px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--line);
+  font-size: 20px;
+}
+
+.readme-body h3 {
+  margin-top: 22px;
+  font-size: 17px;
+}
+
+.readme-body h4 {
+  margin-top: 18px;
+  font-size: 15px;
+}
+
+.readme-body h5,
+.readme-body h6 {
+  margin-top: 16px;
+  font-size: 14px;
+  color: var(--text-soft);
+}
+
+.readme-body p {
+  margin: 0 0 12px;
+  color: var(--text-soft);
+  font-size: 14.5px;
+  line-height: 1.85;
+}
+
+.readme-body a {
+  color: var(--accent);
+  text-decoration: underline;
+  text-decoration-color: var(--accent-ring);
+  text-underline-offset: 3px;
+  transition: opacity 0.2s ease;
+}
+
+.readme-body a:hover {
+  opacity: 0.78;
+}
+
+.readme-body strong {
+  color: var(--text);
+  font-weight: 650;
+}
+
+.readme-body em {
+  font-style: italic;
+}
+
+.readme-body del {
+  color: var(--muted);
+}
+
+.readme-body ul,
+.readme-body ol {
+  margin: 0 0 14px;
+  padding-left: 24px;
+  color: var(--text-soft);
+}
+
+.readme-body li {
+  margin: 5px 0;
+  line-height: 1.8;
+}
+
+.readme-body li > p {
+  margin: 0 0 6px;
+}
+
+.readme-body li::marker {
+  color: var(--muted);
+}
+
+.readme-body input[type="checkbox"] {
+  width: 14px;
+  height: 14px;
+  margin: 0 6px 0 -20px;
+  vertical-align: -2px;
+  accent-color: var(--accent);
+}
+
+.readme-body blockquote {
+  margin: 14px 0;
+  padding: 8px 14px;
+  border-left: 3px solid var(--accent);
+  border-radius: 0 8px 8px 0;
+  background: var(--bg);
+  color: var(--muted);
+}
+
+.readme-body blockquote p {
+  margin: 4px 0;
+  color: var(--muted);
+}
+
+.readme-body code {
+  padding: 2px 6px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: var(--bg-soft);
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 0.88em;
+  word-break: break-word;
+}
+
+.readme-body pre {
+  margin: 14px 0;
+  padding: 15px 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--bg);
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+}
+
+.readme-body pre code {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  font-size: 12.5px;
+  line-height: 1.7;
+  white-space: pre;
+  word-break: normal;
+}
+
+.readme-body hr {
+  margin: 24px 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+}
+
+.readme-body img {
+  max-width: 100%;
+  height: auto;
+  border-radius: 8px;
+  vertical-align: middle;
+}
+
+.readme-body p > img:only-child {
+  display: block;
+  margin: 6px 0;
+}
+
+.readme-body table {
+  display: block;
+  width: max-content;
+  max-width: 100%;
+  margin: 14px 0;
+  border-collapse: collapse;
+  overflow-x: auto;
+  font-size: 13px;
+  line-height: 1.65;
+}
+
+.readme-body th,
+.readme-body td {
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+  white-space: nowrap;
+}
+
+.readme-body th {
+  background: var(--bg-soft);
+  color: var(--text);
+  font-weight: 620;
+}
+
+.readme-body tr:nth-child(even) td {
+  background: var(--bg);
+}
+
+.readme-body details {
+  margin: 12px 0;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--bg);
+}
+
+.readme-body summary {
+  color: var(--text);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.readme-body kbd {
+  padding: 1px 5px;
+  border: 1px solid var(--line-strong);
+  border-bottom-width: 2px;
+  border-radius: 4px;
+  background: var(--bg-soft);
+  font-family: var(--font-mono);
+  font-size: 0.85em;
+}
+
+@media (max-width: 620px) {
+  .readme-body {
+    font-size: 14px;
+  }
+
+  .readme-body h1 {
+    font-size: 21px;
+  }
+
+  .readme-body h2 {
+    font-size: 18px;
+  }
+
+  .readme-body h3 {
+    font-size: 16px;
+  }
+}

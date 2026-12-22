@@ -2,6 +2,178 @@
 (function () {
   'use strict';
 
+  var README_CANDIDATES = ['README.md', 'readme.md', 'README', 'README.markdown', 'readme.markdown'];
+
+  function repoCoordinates(repo) {
+    var value = repo.repoUrl || '';
+    try {
+      var url = new URL(value);
+      var parts = url.pathname.replace(/^\/+|\/+$/g, '').split('/');
+      if (parts.length >= 2) {
+        return { owner: parts[0], name: parts[1].replace(/\.git$/, '') };
+      }
+    } catch (e) {}
+    var site = (window.SITE_DATA && window.SITE_DATA.site) || {};
+    return { owner: repo.owner || site.owner || 'LiueCreater', name: repo.name };
+  }
+
+  function encodePath(path) {
+    return String(path || '').split('/').map(encodeURIComponent).join('/');
+  }
+
+  function fetchText(url, timeoutMs) {
+    var controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    var timer = controller ? setTimeout(function () { controller.abort(); }, timeoutMs || 12000) : null;
+    var options = { cache: 'no-store' };
+    if (controller) options.signal = controller.signal;
+    return fetch(url, options).then(function (res) {
+      if (timer) clearTimeout(timer);
+      return res;
+    }, function (err) {
+      if (timer) clearTimeout(timer);
+      throw err;
+    });
+  }
+
+  function loadReadmeFile(files, index, rawBase) {
+    if (index >= files.length) return Promise.resolve(null);
+    var file = files[index];
+    return fetchText(rawBase + encodePath(file)).then(function (res) {
+      if (res.status === 404) return loadReadmeFile(files, index + 1, rawBase);
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      return res.text().then(function (text) {
+        return { text: text, file: file };
+      });
+    });
+  }
+
+  function slugifyHeading(text) {
+    return String(text || '')
+      .trim()
+      .toLowerCase()
+      .replace(/[^\w\u3400-\u9fff-]+/g, '-')
+      .replace(/^-+|-+$/g, '') || 'section';
+  }
+
+  function addHeadingAnchors(root) {
+    var used = {};
+    var headings = root.querySelectorAll('h1, h2, h3, h4, h5, h6');
+    for (var i = 0; i < headings.length; i++) {
+      var heading = headings[i];
+      var base = heading.id || slugifyHeading(heading.textContent);
+      var id = base;
+      if (used[id]) {
+        used[base] += 1;
+        id = base + '-' + used[base];
+      } else {
+        used[base] = 1;
+      }
+      heading.id = id;
+    }
+  }
+
+  function resolveReadmeUrls(root, blobDocBase, rawDocBase) {
+    function absoluteOrKeep(value) {
+      if (!value || /^([a-z][a-z0-9+.-]*:|\/\/|#)/i.test(value)) return value;
+      try {
+        return new URL(value, blobDocBase).href;
+      } catch (e) {
+        return value;
+      }
+    }
+
+    var links = root.querySelectorAll('a[href]');
+    for (var i = 0; i < links.length; i++) {
+      var link = links[i];
+      var href = link.getAttribute('href') || '';
+      if (/^#/.test(href)) continue;
+      link.setAttribute('href', absoluteOrKeep(href));
+      link.setAttribute('target', '_blank');
+      link.setAttribute('rel', 'noopener noreferrer');
+    }
+
+    var images = root.querySelectorAll('img[src]');
+    for (var j = 0; j < images.length; j++) {
+      var img = images[j];
+      var src = img.getAttribute('src') || '';
+      if (/^([a-z][a-z0-9+.-]*:|\/\/)/i.test(src)) continue;
+      try {
+        img.setAttribute('src', new URL(src, rawDocBase).href);
+      } catch (e) {}
+      img.setAttribute('loading', 'lazy');
+      img.setAttribute('decoding', 'async');
+      img.setAttribute('referrerpolicy', 'no-referrer');
+    }
+  }
+
+  function initReadme(repo, detail) {
+    if (repo.readme === false) return;
+    var box = detail.querySelector('#repoReadme');
+    if (!box) return;
+    var coords = repoCoordinates(repo);
+    var site = (window.SITE_DATA && window.SITE_DATA.site) || {};
+    var branch = repo.branch || site.branch || 'main';
+    var rawRepoBase = 'https://raw.githubusercontent.com/' + coords.owner + '/' + coords.name + '/' + branch + '/';
+    var blobRepoBase = 'https://github.com/' + coords.owner + '/' + coords.name + '/blob/' + branch + '/';
+    var sourceLink = detail.querySelector('#repoReadmeSource');
+    var files = Array.isArray(repo.readme)
+      ? repo.readme.slice()
+      : (repo.readme ? [repo.readme] : README_CANDIDATES.slice());
+
+    function showError(message) {
+      box.innerHTML =
+        '<div class="readme-state readme-error">' +
+          '<strong>暂时无法读取 README</strong>' +
+          '<span>' + (window.SiteUI ? window.SiteUI.escapeHtml(message || '请检查网络连接后再试。') : '请检查网络连接后再试。') + '</span>' +
+          '<div class="readme-state-actions">' +
+            '<button class="btn btn-ghost btn-sm" type="button" data-readme-retry>重新加载</button>' +
+            '<a class="btn btn-ghost btn-sm" href="' + (repo.repoUrl || '#') + '#readme" target="_blank" rel="noopener">在 GitHub 查看 ↗</a>' +
+          '</div>' +
+        '</div>';
+      var retry = box.querySelector('[data-readme-retry]');
+      if (retry) retry.addEventListener('click', load);
+    }
+
+    function load() {
+      box.innerHTML = '<div class="readme-state readme-loading">正在读取 README…</div>';
+      loadReadmeFile(files, 0, rawRepoBase).then(function (result) {
+        if (!result) {
+          showError('该仓库根目录暂未找到 README 文件。');
+          return;
+        }
+        if (sourceLink) sourceLink.setAttribute('href', blobRepoBase + encodePath(result.file));
+        if (!result.text || !result.text.trim()) {
+          box.innerHTML = '<div class="readme-state"><strong>README 暂无内容</strong><span>仓库中的 README 文件目前为空。</span></div>';
+          return;
+        }
+        if (!window.marked || !window.marked.parse || !window.DOMPurify) {
+          showError('Markdown 渲染组件加载失败，请刷新页面重试。');
+          return;
+        }
+        var rawHtml;
+        try {
+          rawHtml = window.marked.parse(result.text, { gfm: true, breaks: false });
+        } catch (e) {
+          showError('README 内容解析失败。');
+          return;
+        }
+        var safeHtml = window.DOMPurify.sanitize(rawHtml, {
+          USE_PROFILES: { html: true },
+          FORBID_TAGS: ['style', 'script', 'iframe', 'form', 'button'],
+        });
+        box.innerHTML = safeHtml;
+        addHeadingAnchors(box);
+        var slash = result.file.lastIndexOf('/');
+        var dir = slash >= 0 ? result.file.slice(0, slash + 1) : '';
+        resolveReadmeUrls(box, blobRepoBase + encodePath(dir), rawRepoBase + encodePath(dir));
+      }).catch(function (err) {
+        showError(err && err.name === 'AbortError' ? '请求超时，请稍后重试。' : '请检查网络连接后再试。');
+      });
+    }
+
+    load();
+  }
+
   function render() {
     var detail = document.getElementById('repoDetail');
     var breadcrumb = document.getElementById('breadcrumb');
@@ -147,6 +319,17 @@
                 '<div class="tag-list">' + tagHtml + '</div>' +
               '</section>'
             : '') +
+          (repo.readme === false
+            ? ''
+            : '<section class="detail-card readme-card" id="readme" data-cat="' + esc(repo.category) + '" data-reveal>' +
+                '<div class="readme-head">' +
+                  '<h2><span class="h-bar" aria-hidden="true"></span>README</h2>' +
+                  '<a class="readme-source" id="repoReadmeSource" href="' + esc(repo.repoUrl) + '#readme" target="_blank" rel="noopener">在 GitHub 查看 README ' + icons.external + '</a>' +
+                '</div>' +
+                '<div class="readme-body markdown-body" id="repoReadme" aria-live="polite">' +
+                  '<div class="readme-state readme-loading">正在读取 README…</div>' +
+                '</div>' +
+              '</section>') +
         '</div>' +
 
         '<aside class="detail-side">' +
@@ -156,6 +339,11 @@
               '<span class="side-link-main">' + icons.github + '<span>GitHub 源码</span></span>' + icons.external +
             '</a>' +
             sideHomepage +
+            (repo.readme === false
+              ? ''
+              : '<a class="side-link" href="#readme">' +
+                  '<span class="side-link-main">' + icons.link + '<span>README 文档</span></span>' + icons.arrowSmall +
+                '</a>') +
             '<a class="side-link" href="' + ui.categoryHref(repo.category) + '">' +
               '<span class="side-link-main">' + icons.repo + '<span>' + esc(cat.name) + '</span></span>' + icons.arrowSmall +
             '</a>' +
@@ -193,6 +381,7 @@
       '</nav>';
 
     ui.observeReveal(detail);
+    initReadme(repo, detail);
   }
 
   if (document.readyState === 'loading') {

@@ -44,6 +44,7 @@
 │   │   ├── books.css       # 小说书架卡片、月份分组与格式配色
 │   │   ├── antools.css     # AnTools Harness 发行版卡片、插件卡片与详情弹窗
 │   │   ├── detail-modal.css # 小游戏与小说书架共用的详情弹窗样式
+│   │   ├── readme.css      # 仓库详情页 README 的 Markdown 排版样式
 │   │   └── comments.css    # 留言板预览、评论区与 giscus 容器样式
 │   ├── data/
 │   │   ├── giscus.json     # giscus 仓库 ID、分类 ID 与安装状态（workflow 自动生成）
@@ -53,7 +54,10 @@
 │   │   ├── site-auto.js    # 自动生成：插件 / 发行版 / 书架的数量、更新日期与名称
 │   │   ├── theme.js        # 深色 / 浅色主题切换与持久化
 │   │   ├── main.js         # 公共逻辑：渲染、筛选、搜索、入场动画、页面过渡
-│   │   ├── repo.js         # 仓库详情页渲染
+│   │   ├── repo.js         # 仓库详情页渲染与 README 读取 / Markdown 渲染
+│   │   ├── vendor/
+│   │   │   ├── marked.min.js   # 本地托管的 Markdown 解析器（marked 12.0.2，MIT）
+│   │   │   └── purify.min.js   # 本地托管的 HTML 清洗库（DOMPurify 3.1.6）
 │   │   ├── detail-modal.js # 通用详情弹窗：滚动锁定、Esc 关闭、评论挂载与恢复
 │   │   ├── minigames.js    # 小游戏首页展示、列表筛选搜索、版本详情弹窗
 │   │   ├── books.js        # 读取本站 bookslist/ 月度 JSON，渲染书架、图书详情弹窗与文件 / 下载链接
@@ -91,6 +95,8 @@
 ```
 
 首页统计、分类数量、精选卡片、列表页搜索 / 筛选 / 排序、详情页都会自动更新，不需要改 HTML。
+
+仓库详情页还会自动读取仓库根目录的 README（默认 `README.md`，找不到时依次尝试 `readme.md` / `README` / `README.markdown` / `readme.markdown`），用 `marked` 解析并通过 `DOMPurify` 清洗后展示，同时把 README 里的相对图片、链接解析到 GitHub 对应地址。可在仓库对象中通过 `branch`（默认 `main`）和 `readme`（字符串或文件名数组）覆盖默认行为；若仓库需要额外认证或不希望加载 README，可设置 `readme: false`。
 
 ## 新增分类
 
