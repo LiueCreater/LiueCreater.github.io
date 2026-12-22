@@ -49,7 +49,8 @@
 │   │   └── comments.css    # 留言板预览、评论区与 giscus 容器样式
 │   ├── data/
 │   │   ├── giscus.json     # giscus 仓库 ID、分类 ID 与安装状态（workflow 自动生成）
-│   │   ├── readmes.json    # 各仓库 README 内容与来源信息（workflow 自动生成）
+│   │   ├── readmes.json    # 各仓库 README 内容、图片映射与来源信息（workflow 自动生成）
+│   │   ├── readme-assets/  # README 引用的图片本地副本（workflow 自动生成）
 │   │   └── webboard.json   # 最近留言与总数（workflow 自动生成）
 │   ├── js/
 │   │   ├── data.js         # 站点配置：分类、仓库、小游戏与书架配置（支持 {{auto.key}} 占位符）
@@ -98,7 +99,7 @@
 
 首页统计、分类数量、精选卡片、列表页搜索 / 筛选 / 排序、详情页都会自动更新，不需要改 HTML。
 
-仓库详情页会自动展示仓库根目录的 README（默认 `README.md`，找不到时依次尝试 `readme.md` / `README` / `README.markdown` / `readme.markdown`），用 `marked` 解析并通过 `DOMPurify` 清洗后展示，同时把 README 里的相对图片、链接解析到 GitHub 对应地址。`.github/workflows/sync-readmes.yml` 每 30 分钟及手动触发时运行 `.github/scripts/sync_readmes.py`，把 `data.js` 中所有仓库的 README 内容同步到本站 `assets/data/readmes.json`；页面优先读取同源 JSON，避免浏览器直接访问 raw.githubusercontent.com 时的 CORS / DNS 问题，JSON 中暂无对应仓库时再回退到 raw 直连。可在仓库对象中通过 `branch`（默认 `main`）和 `readme`（字符串或文件名数组）覆盖默认行为；若仓库需要额外认证或不希望加载 README，可设置 `readme: false`。
+仓库详情页会自动展示仓库根目录的 README（默认 `README.md`，找不到时依次尝试 `readme.md` / `README` / `README.markdown` / `readme.markdown`），用 `marked` 解析并通过 `DOMPurify` 清洗后展示，同时把 README 里的相对链接解析到 GitHub 对应地址。`.github/workflows/sync-readmes.yml` 每 30 分钟及手动触发时运行 `.github/scripts/sync_readmes.py`：把 `data.js` 中所有仓库的 README 内容同步到本站 `assets/data/readmes.json`，并把 README 引用的图片（Markdown `![]()`、引用式图片、HTML `<img>` / `<source srcset>`，最多每个仓库 60 张、单张 8MB）下载到 `assets/data/readme-assets/<仓库名>/…`，在 `readmes.json` 的 `images` 字段里记录「原引用 → 站内路径」映射。页面优先读取同源 JSON 与本地图片，避免浏览器直接访问 raw.githubusercontent.com 时的 CORS / DNS 问题；读取 `readmes.json` 与 `marked` / `DOMPurify` 组件失败时会自动重试，不再把不可用的 raw 直连作为主要显示路径；JSON 中确实没有对应仓库时才回退 raw。可在仓库对象中通过 `branch`（默认 `main`）和 `readme`（字符串或文件名数组）覆盖默认行为；若仓库需要额外认证或不希望加载 README，可设置 `readme: false`。
 
 ## 新增分类
 

@@ -72,13 +72,92 @@
     }
   }
 
-  function resolveReadmeUrls(root, blobDocBase, rawDocBase) {
+  var README_LIB_ASSETS = {
+    marked: 'assets/js/vendor/marked.min.js',
+    purify: 'assets/js/vendor/purify.min.js',
+  };
+
+  function readmeLibsReady() {
+    return !!(window.marked && window.marked.parse && window.DOMPurify);
+  }
+
+  function injectScript(src, attempt) {
+    return new Promise(function (resolve) {
+      var script = document.createElement('script');
+      script.src = src + '?retry=' + Date.now() + '-' + attempt;
+      script.async = true;
+      script.onload = function () { resolve(true); };
+      script.onerror = function () {
+        if (script.parentNode) script.parentNode.removeChild(script);
+        if (attempt >= 2) {
+          resolve(false);
+          return;
+        }
+        setTimeout(function () {
+          injectScript(src, attempt + 1).then(resolve);
+        }, 500 * (attempt + 1));
+      };
+      document.head.appendChild(script);
+    });
+  }
+
+  function ensureReadmeLibs() {
+    var tasks = [];
+    if (!(window.marked && window.marked.parse)) tasks.push(README_LIB_ASSETS.marked);
+    if (!window.DOMPurify) tasks.push(README_LIB_ASSETS.purify);
+    if (!tasks.length) return Promise.resolve(true);
+    return tasks.reduce(function (chain, asset) {
+      return chain.then(function (ok) {
+        if (ok === false) return false;
+        return injectScript(new URL(asset, document.baseURI).href, 0);
+      });
+    }, Promise.resolve(true)).then(function () {
+      return readmeLibsReady();
+    });
+  }
+
+  function normalizeAssetKey(value) {
+    var key = String(value || '').trim();
+    try { key = decodeURIComponent(key); } catch (e) {}
+    while (key.indexOf('./') === 0) key = key.slice(2);
+    return key;
+  }
+
+  function lookupLocalAsset(src, imageMap) {
+    if (!imageMap) return '';
+    var decoded = src;
+    try { decoded = decodeURIComponent(src); } catch (e) {}
+    var noHash = src.split('#')[0].split('?')[0];
+    var candidates = [src, decoded, noHash, normalizeAssetKey(noHash), normalizeAssetKey(src), normalizeAssetKey(decoded)];
+    for (var i = 0; i < candidates.length; i++) {
+      var value = imageMap[candidates[i]];
+      if (typeof value === 'string' && value) return value;
+    }
+    return '';
+  }
+
+  function resolveReadmeUrls(root, blobDocBase, rawDocBase, imageMap) {
     function absoluteOrKeep(value) {
       if (!value || /^([a-z][a-z0-9+.-]*:|\/\/|#)/i.test(value)) return value;
       try {
         return new URL(value, blobDocBase).href;
       } catch (e) {
         return value;
+      }
+    }
+
+    function resolveImageSource(src) {
+      var local = lookupLocalAsset(src, imageMap);
+      if (local) {
+        try {
+          return { value: new URL(encodePath(local), document.baseURI).href, local: true };
+        } catch (e) {}
+      }
+      if (/^([a-z][a-z0-9+.-]*:|\/\/)/i.test(src)) return { value: src, local: false };
+      try {
+        return { value: new URL(src, rawDocBase).href, local: false };
+      } catch (e) {
+        return { value: src, local: false };
       }
     }
 
@@ -96,13 +175,30 @@
     for (var j = 0; j < images.length; j++) {
       var img = images[j];
       var src = img.getAttribute('src') || '';
-      if (/^([a-z][a-z0-9+.-]*:|\/\/)/i.test(src)) continue;
-      try {
-        img.setAttribute('src', new URL(src, rawDocBase).href);
-      } catch (e) {}
+      var resolved = resolveImageSource(src);
+      if (resolved.value !== src) img.setAttribute('src', resolved.value);
+      if (resolved.local) {
+        img.removeAttribute('referrerpolicy');
+      } else {
+        img.setAttribute('referrerpolicy', 'no-referrer');
+      }
       img.setAttribute('loading', 'lazy');
       img.setAttribute('decoding', 'async');
-      img.setAttribute('referrerpolicy', 'no-referrer');
+    }
+
+    var sources = root.querySelectorAll('source[srcset]');
+    for (var k = 0; k < sources.length; k++) {
+      var source = sources[k];
+      var srcset = source.getAttribute('srcset') || '';
+      var parts = srcset.split(',');
+      for (var p = 0; p < parts.length; p++) {
+        var tokens = parts[p].trim().split(/\s+/);
+        if (!tokens[0]) continue;
+        var parsed = resolveImageSource(tokens[0]);
+        tokens[0] = parsed.value;
+        parts[p] = tokens.join(' ');
+      }
+      source.setAttribute('srcset', parts.join(', '));
     }
   }
 
@@ -117,6 +213,7 @@
     var files = Array.isArray(repo.readme)
       ? repo.readme.slice()
       : (repo.readme ? [repo.readme] : README_CANDIDATES.slice());
+    var libsRetrying = false;
 
     function badgeLink() {
       return '<a class="btn btn-ghost btn-sm" href="' + (repo.repoUrl || '#') + '#readme" target="_blank" rel="noopener">在 GitHub 查看 ↗</a>';
@@ -145,7 +242,7 @@
       if (retry) retry.addEventListener('click', load);
     }
 
-    function renderReadme(result, activeBranch) {
+    function renderReadme(result, activeBranch, imageMap) {
       var rawBase = 'https://raw.githubusercontent.com/' + coords.owner + '/' + coords.name + '/' + activeBranch + '/';
       var blobBase = 'https://github.com/' + coords.owner + '/' + coords.name + '/blob/' + activeBranch + '/';
       if (sourceLink && result.file) sourceLink.setAttribute('href', blobBase + encodePath(result.file));
@@ -158,8 +255,21 @@
           '</div>';
         return;
       }
-      if (!window.marked || !window.marked.parse || !window.DOMPurify) {
-        showError('Markdown 渲染组件加载失败，请刷新页面重试。');
+      if (!readmeLibsReady()) {
+        if (libsRetrying) {
+          showError('Markdown 渲染组件加载失败，请刷新页面重试。');
+          return;
+        }
+        libsRetrying = true;
+        box.innerHTML = '<div class="readme-state readme-loading">正在加载 README 渲染组件…</div>';
+        ensureReadmeLibs().then(function (ok) {
+          libsRetrying = false;
+          if (!ok) {
+            showError('Markdown 渲染组件加载失败，请刷新页面重试。');
+            return;
+          }
+          renderReadme(result, activeBranch, imageMap);
+        });
         return;
       }
       var rawHtml;
@@ -177,7 +287,7 @@
       addHeadingAnchors(box);
       var slash = result.file.lastIndexOf('/');
       var dir = slash >= 0 ? result.file.slice(0, slash + 1) : '';
-      resolveReadmeUrls(box, blobBase + encodePath(dir), rawBase + encodePath(dir));
+      resolveReadmeUrls(box, blobBase + encodePath(dir), rawBase + encodePath(dir), imageMap);
     }
 
     function loadFromRaw() {
@@ -188,18 +298,29 @@
           showMissing();
           return;
         }
-        renderReadme(result, branch);
+        renderReadme(result, branch, null);
       }).catch(function (err) {
         showError(err && err.name === 'AbortError' ? '请求超时，请稍后重试。' : '请检查网络连接后再试。');
       });
     }
 
-    function loadFromSite() {
+    function fetchSiteDoc(attempt) {
       var url = new URL('assets/data/readmes.json?v=' + Date.now(), document.baseURI).href;
       return fetchText(url, 10000).then(function (res) {
         if (!res.ok) throw new Error('HTTP ' + res.status);
         return res.json();
-      }).then(function (doc) {
+      }).catch(function (err) {
+        if (attempt >= 2) throw err;
+        return new Promise(function (resolve) {
+          setTimeout(resolve, 450 * (attempt + 1));
+        }).then(function () {
+          return fetchSiteDoc(attempt + 1);
+        });
+      });
+    }
+
+    function loadFromSite() {
+      return fetchSiteDoc(0).then(function (doc) {
         var entry = doc && doc.repos && doc.repos[repo.name];
         if (!entry || typeof entry.markdown !== 'string') return false;
         if (entry.status === 'missing') {
@@ -207,7 +328,11 @@
           return true;
         }
         if (entry.status === 'disabled') return true;
-        renderReadme({ text: entry.markdown, file: entry.file || files[0] || 'README.md' }, entry.branch || branch);
+        renderReadme(
+          { text: entry.markdown, file: entry.file || files[0] || 'README.md' },
+          entry.branch || branch,
+          entry.images || null
+        );
         return true;
       });
     }
@@ -218,7 +343,7 @@
         if (!handled) return loadFromRaw();
         return null;
       }).catch(function () {
-        return loadFromRaw();
+        showError('README 数据暂时不可用，请稍后重试。');
       });
     }
 
