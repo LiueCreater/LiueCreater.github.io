@@ -68,6 +68,7 @@
             display: flex;
             justify-content: space-between;
             align-items: center;
+            gap: 12px;
             margin-bottom: 20px;
         }
         
@@ -77,6 +78,8 @@
         }
         
         .restart-button {
+            flex-shrink: 0;
+            white-space: nowrap;
             background-color: #8f7a66;
             color: white;
             border: none;
@@ -93,41 +96,55 @@
         }
         
         .game-container {
+            --gap: 10px;
+            --pad: 15px;
             position: relative;
+            width: 100%;
             background-color: #bbada0;
             border-radius: 10px;
-            padding: 15px;
+            padding: var(--pad);
             margin-bottom: 20px;
+            container-type: inline-size;
         }
         
         .grid-container {
             display: grid;
-            grid-template-columns: repeat(4, 1fr);
-            grid-template-rows: repeat(4, 1fr);
-            gap: 10px;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            grid-template-rows: repeat(4, minmax(0, 1fr));
+            gap: var(--gap);
             width: 100%;
             aspect-ratio: 1/1;
         }
         
         .grid-cell {
+            min-width: 0;
+            min-height: 0;
             background-color: rgba(238, 228, 218, 0.35);
             border-radius: 6px;
         }
         
         .tile-container {
             position: absolute;
-            top: 15px;
-            left: 15px;
-            right: 15px;
-            bottom: 15px;
+            top: var(--pad);
+            left: var(--pad);
+            right: var(--pad);
+            bottom: var(--pad);
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            grid-template-rows: repeat(4, minmax(0, 1fr));
+            gap: var(--gap);
+            pointer-events: none;
         }
         
         .tile {
-            position: absolute;
+            position: relative;
             display: flex;
             justify-content: center;
             align-items: center;
+            min-width: 0;
+            min-height: 0;
             font-weight: bold;
+            line-height: 1;
             border-radius: 6px;
             transition: all 0.15s ease-in-out;
             z-index: 10;
@@ -229,20 +246,30 @@
             color: #776e65;
         }
         
-        /* 不同数字的方块颜色 */
-        .tile-2 { background-color: #eee4da; color: #776e65; font-size: 2.2rem; }
-        .tile-4 { background-color: #ede0c8; color: #776e65; font-size: 2.2rem; }
-        .tile-8 { background-color: #f2b179; color: #f9f6f2; font-size: 2.2rem; }
-        .tile-16 { background-color: #f59563; color: #f9f6f2; font-size: 2rem; }
-        .tile-32 { background-color: #f67c5f; color: #f9f6f2; font-size: 2rem; }
-        .tile-64 { background-color: #f65e3b; color: #f9f6f2; font-size: 2rem; }
-        .tile-128 { background-color: #edcf72; color: #f9f6f2; font-size: 1.8rem; }
-        .tile-256 { background-color: #edcc61; color: #f9f6f2; font-size: 1.8rem; }
-        .tile-512 { background-color: #edc850; color: #f9f6f2; font-size: 1.8rem; }
-        .tile-1024 { background-color: #edc53f; color: #f9f6f2; font-size: 1.5rem; }
-        .tile-2048 { background-color: #edc22e; color: #f9f6f2; font-size: 1.5rem; }
+        /* 不同数字的方块颜色与随棋盘宽度缩放的字号 */
+        .tile { font-size: 2.2rem; font-size: clamp(1.2rem, 9cqw, 2.2rem); }
+        .tile-2 { background-color: #eee4da; color: #776e65; }
+        .tile-4 { background-color: #ede0c8; color: #776e65; }
+        .tile-8 { background-color: #f2b179; color: #f9f6f2; }
+        .tile-16 { background-color: #f59563; color: #f9f6f2; font-size: 2rem; font-size: clamp(1.15rem, 8cqw, 2rem); }
+        .tile-32 { background-color: #f67c5f; color: #f9f6f2; font-size: 2rem; font-size: clamp(1.15rem, 8cqw, 2rem); }
+        .tile-64 { background-color: #f65e3b; color: #f9f6f2; font-size: 2rem; font-size: clamp(1.15rem, 8cqw, 2rem); }
+        .tile-128 { background-color: #edcf72; color: #f9f6f2; font-size: 1.8rem; font-size: clamp(1.05rem, 7cqw, 1.8rem); }
+        .tile-256 { background-color: #edcc61; color: #f9f6f2; font-size: 1.8rem; font-size: clamp(1.05rem, 7cqw, 1.8rem); }
+        .tile-512 { background-color: #edc850; color: #f9f6f2; font-size: 1.8rem; font-size: clamp(1.05rem, 7cqw, 1.8rem); }
+        .tile-1024 { background-color: #edc53f; color: #f9f6f2; font-size: 1.5rem; font-size: clamp(.95rem, 5.8cqw, 1.5rem); }
+        .tile-2048 { background-color: #edc22e; color: #f9f6f2; font-size: 1.5rem; font-size: clamp(.95rem, 5.8cqw, 1.5rem); }
         
         @media (max-width: 520px) {
+            body {
+                padding: 12px;
+            }
+            
+            .game-container {
+                --gap: 8px;
+                --pad: 12px;
+            }
+            
             h1 {
                 font-size: 2.5rem;
             }
@@ -254,18 +281,6 @@
             
             .score-value {
                 font-size: 1.5rem;
-            }
-            
-            .tile-2, .tile-4, .tile-8, .tile-16, .tile-32, .tile-64 {
-                font-size: 1.8rem;
-            }
-            
-            .tile-128, .tile-256, .tile-512 {
-                font-size: 1.6rem;
-            }
-            
-            .tile-1024, .tile-2048 {
-                font-size: 1.3rem;
             }
             
             .control-keys {
@@ -430,8 +445,6 @@
             const tileContainer = document.getElementById('tile-container');
             tileContainer.innerHTML = '';
             
-            const cellSize = document.querySelector('.grid-cell').offsetWidth;
-            
             for (let r = 0; r < gameState.size; r++) {
                 for (let c = 0; c < gameState.size; c++) {
                     const value = gameState.grid[r][c];
@@ -440,12 +453,12 @@
                         const tile = document.createElement('div');
                         tile.className = `tile tile-${value}`;
                         tile.textContent = value;
+                        tile.dataset.row = r;
+                        tile.dataset.col = c;
                         
-                        // 设置方块位置和大小
-                        tile.style.width = `${cellSize}px`;
-                        tile.style.height = `${cellSize}px`;
-                        tile.style.top = `${r * (cellSize + 10) + 15}px`; // 10是gap，15是padding
-                        tile.style.left = `${c * (cellSize + 10) + 15}px`;
+                        // 交给 CSS Grid 定位，方块会随棋盘尺寸自动缩放
+                        tile.style.gridRow = String(r + 1);
+                        tile.style.gridColumn = String(c + 1);
                         
                         tileContainer.appendChild(tile);
                     }
