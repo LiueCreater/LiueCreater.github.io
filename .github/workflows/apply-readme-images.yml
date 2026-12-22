@@ -2,6 +2,9 @@ name: Apply README Images Bundle
 
 on:
   workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/apply-readme-images.yml"
 
 permissions:
   contents: write
