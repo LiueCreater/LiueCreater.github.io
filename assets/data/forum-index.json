@@ -11,7 +11,7 @@
   "repoUrl": "https://github.com/LiueCreater/Discussions",
   "status": "ready",
   "error": null,
-  "syncedAt": "2026-12-23T23:27:32Z",
+  "syncedAt": "2026-12-23T23:31:13Z",
   "repoTotalCount": 1,
   "totalCount": 1,
   "threads": [
@@ -25,11 +25,16 @@
         "url": "https://github.com/LiueCreater"
       },
       "createdAt": "2026-12-23T23:26:31Z",
-      "updatedAt": "2026-12-23T23:26:31Z",
-      "excerpt": "论坛功能测试    这是一条用于验证论坛列表、帖子详情、Markdown 渲染与 giscus 点赞回复的临时测试帖。  支持列表  支持加粗与 行内代码  支持引用  测试完成后会删除这条帖子。        | 功能 | 状态 |  | --- | --- |  | 列表 | 待验证 |  | 详情 | 待验证 |",
-      "reactions": [],
-      "reactionTotal": 0,
-      "commentCount": 0,
+      "updatedAt": "2026-12-23T23:29:59Z",
+      "excerpt": "论坛功能测试 这是一条用于验证论坛列表、帖子详情、Markdown 渲染与 giscus 点赞回复的临时测试帖。 支持列表 支持加粗与 行内代码 支持引用 测试完成后会删除这条帖子。 功能 状态 列表 待验证 详情 待验证",
+      "reactions": [
+        {
+          "content": "THUMBS_UP",
+          "count": 1
+        }
+      ],
+      "reactionTotal": 1,
+      "commentCount": 1,
       "locked": false
     }
   ]

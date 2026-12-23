@@ -14,12 +14,17 @@
     "url": "https://github.com/LiueCreater"
   },
   "createdAt": "2026-12-23T23:26:31Z",
-  "updatedAt": "2026-12-23T23:26:31Z",
+  "updatedAt": "2026-12-23T23:29:59Z",
   "body": "## 论坛功能测试\r\n\r\n这是一条用于验证论坛列表、帖子详情、Markdown 渲染与 giscus 点赞回复的临时测试帖。\r\n\r\n- 支持列表\r\n- 支持**加粗**与 `行内代码`\r\n- 支持引用\r\n\r\n> 测试完成后会删除这条帖子。\r\n\r\n```js\r\nconsole.log('forum test');\r\n```\r\n\r\n| 功能 | 状态 |\r\n| --- | --- |\r\n| 列表 | 待验证 |\r\n| 详情 | 待验证 |\r\n",
-  "excerpt": "论坛功能测试    这是一条用于验证论坛列表、帖子详情、Markdown 渲染与 giscus 点赞回复的临时测试帖。  支持列表  支持加粗与 行内代码  支持引用  测试完成后会删除这条帖子。        | 功能 | 状态 |  | --- | --- |  | 列表 | 待验证 |  | 详情 | 待验证 |",
-  "reactions": [],
-  "reactionTotal": 0,
-  "commentCount": 0,
+  "excerpt": "论坛功能测试 这是一条用于验证论坛列表、帖子详情、Markdown 渲染与 giscus 点赞回复的临时测试帖。 支持列表 支持加粗与 行内代码 支持引用 测试完成后会删除这条帖子。 功能 状态 列表 待验证 详情 待验证",
+  "reactions": [
+    {
+      "content": "THUMBS_UP",
+      "count": 1
+    }
+  ],
+  "reactionTotal": 1,
+  "commentCount": 1,
   "locked": false,
-  "syncedAt": "2026-12-23T23:27:32Z"
+  "syncedAt": "2026-12-23T23:31:13Z"
 }
