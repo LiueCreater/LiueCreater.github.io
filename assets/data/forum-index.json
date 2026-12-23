@@ -11,31 +11,8 @@
   "repoUrl": "https://github.com/LiueCreater/Discussions",
   "status": "ready",
   "error": null,
-  "syncedAt": "2026-12-23T23:31:13Z",
-  "repoTotalCount": 1,
-  "totalCount": 1,
-  "threads": [
-    {
-      "number": 2,
-      "title": "【测试】论坛功能验证（稍后删除）",
-      "url": "https://github.com/LiueCreater/Discussions/discussions/2",
-      "author": {
-        "login": "LiueCreater",
-        "avatarUrl": "https://avatars.githubusercontent.com/u/317829468?u=33a409ee6221815909c980c75f5ce461f545064c&v=4",
-        "url": "https://github.com/LiueCreater"
-      },
-      "createdAt": "2026-12-23T23:26:31Z",
-      "updatedAt": "2026-12-23T23:29:59Z",
-      "excerpt": "论坛功能测试 这是一条用于验证论坛列表、帖子详情、Markdown 渲染与 giscus 点赞回复的临时测试帖。 支持列表 支持加粗与 行内代码 支持引用 测试完成后会删除这条帖子。 功能 状态 列表 待验证 详情 待验证",
-      "reactions": [
-        {
-          "content": "THUMBS_UP",
-          "count": 1
-        }
-      ],
-      "reactionTotal": 1,
-      "commentCount": 1,
-      "locked": false
-    }
-  ]
+  "syncedAt": "2026-12-23T23:35:51Z",
+  "repoTotalCount": 0,
+  "totalCount": 0,
+  "threads": []
 }
