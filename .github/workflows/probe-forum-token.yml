@@ -1,0 +1,28 @@
+name: Probe Forum Token
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/probe-forum-token.yml'
+permissions:
+  contents: write
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Query Discussions API
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set +e
+          REST_STATUS=$(curl -s -o /tmp/rest.json -w '%{http_code}' -H "Authorization: Bearer $GH_TOKEN" -H 'Accept: application/vnd.github+json' 'https://api.github.com/repos/LiueCreater/Discussions/discussions?per_page=5')
+          GQL=$(curl -s -H "Authorization: Bearer $GH_TOKEN" -H 'Content-Type: application/json' https://api.github.com/graphql -d '{"query":"query { repository(owner: \"LiueCreater\", name: \"Discussions\") { id discussions(first: 5) { nodes { number title url category { name } } } } }"}')
+          printf 'REST_STATUS=%s\nREST_BODY=%s\nGQL=%s\n' "$REST_STATUS" "$(head -c 800 /tmp/rest.json)" "$GQL" > assets/data/forum-token-test.txt
+      - name: Commit probe result
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add assets/data/forum-token-test.txt
+          git commit -m 'test: record forum token probe [skip webboard]'
+          git push
