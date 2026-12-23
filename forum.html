@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>论坛 · Liue</title>
+  <meta name="description" content="Liue 的论坛：帖子归档在 GitHub Discussions 的 Forum 分类，支持搜索与排序；发帖在 GitHub 完成，点赞与回复由 giscus 提供。">
+  <meta name="theme-color" content="#fafaf8">
+  <link rel="icon" type="image/svg+xml" href="assets/img/favicon.svg">
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem('liue-theme');
+        if (!t) {
+          t = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        }
+        document.documentElement.setAttribute('data-theme', t);
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="stylesheet" href="assets/css/base.css">
+  <link rel="stylesheet" href="assets/css/components.css">
+  <link rel="stylesheet" href="assets/css/pages.css">
+  <link rel="stylesheet" href="assets/css/forum.css">
+  <script src="assets/js/data.js" defer></script>
+  <script src="assets/js/site-auto.js" defer></script>
+  <script src="assets/js/theme.js" defer></script>
+  <script src="assets/js/main.js" defer></script>
+  <script src="assets/js/forum.js" defer></script>
+</head>
+<body id="top" data-page="forum">
+  <a class="skip-link" href="#main">跳到主要内容</a>
+  <div class="bg-decor" aria-hidden="true"></div>
+
+  <header class="site-header" id="siteHeader">
+    <div class="container nav-inner">
+      <a class="brand" href="index.html" aria-label="Liue 首页">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+            <path d="M4.5 3v10h7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </span>
+        <span>Liue</span>
+        <span class="brand-sub">repositories</span>
+      </a>
+
+      <nav class="nav-links" id="siteNav" aria-label="主导航">
+        <a class="nav-link" href="index.html">首页</a>
+        <a class="nav-link" href="repositories.html">仓库</a>
+        <a class="nav-link" href="books.html">书架</a>
+        <a class="nav-link" href="minigames.html">小游戏</a>
+        <a class="nav-link" href="antools.html">AnTools Harness</a>
+        <a class="nav-link is-active" href="forum.html" aria-current="page">论坛</a>
+        <a class="nav-link" href="webboard.html">留言板</a>
+        <a class="nav-link gh-link" href="https://github.com/LiueCreater" target="_blank" rel="noopener">
+          GitHub <span aria-hidden="true">↗</span>
+        </a>
+      </nav>
+      <div class="nav-actions">
+        <button class="theme-toggle" type="button" data-theme-toggle aria-label="切换深色 / 浅色主题" title="切换主题">
+          <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3a7 7 0 0 0 9.79 9.79z"/>
+          </svg>
+          <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="4"/>
+            <path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M19.07 4.93l-1.41 1.41M6.34 17.66l-1.41 1.41"/>
+          </svg>
+        </button>
+        <button class="nav-toggle" type="button" aria-label="打开导航菜单" aria-controls="siteNav" aria-expanded="false" data-nav-toggle>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+            <path d="M4 7h16M4 12h16M4 17h16"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="page-head container forum-head">
+      <span class="eyebrow">
+        <span class="pulse-dot" aria-hidden="true"></span>
+        Forum
+      </span>
+      <h1>论坛</h1>
+      <p>这里汇总 LiueCreater.github.io 的论坛帖子。发帖会直接前往 GitHub Discussions 的 Forum 分类，帖子正文、点赞与回复会自动同步显示在这里。</p>
+      <div class="forum-head-actions">
+        <a class="btn btn-primary" href="https://github.com/LiueCreater/Discussions/discussions/new?category=forum" target="_blank" rel="noopener">
+          发帖
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg>
+        </a>
+        <a class="btn btn-ghost" href="https://github.com/LiueCreater/Discussions/discussions" target="_blank" rel="noopener">
+          GitHub 讨论区 <span aria-hidden="true">↗</span>
+        </a>
+      </div>
+      <p class="forum-head-note"><strong>发帖与登录：</strong>本页不提供编辑器；点击「发帖」在 GitHub 打开新讨论页面并已选中 Forum 分类。进入任意帖子后，登录 GitHub 即可点赞、评论与嵌套回复。</p>
+    </section>
+
+    <section class="container forum-page" aria-label="论坛帖子列表">
+      <div class="forum-stats" aria-label="论坛统计">
+        <div class="forum-stat">
+          <strong data-forum-stat="threads">—</strong>
+          <span>帖子</span>
+        </div>
+        <div class="forum-stat">
+          <strong data-forum-stat="comments">—</strong>
+          <span>回复</span>
+        </div>
+        <div class="forum-stat">
+          <strong data-forum-stat="likes">—</strong>
+          <span>点赞 / 表情</span>
+        </div>
+        <div class="forum-stat">
+          <strong data-forum-stat="synced">—</strong>
+          <span>最近同步</span>
+        </div>
+      </div>
+
+      <div class="forum-toolbar toolbar">
+        <div class="toolbar-row">
+          <label class="search-box" id="forumSearchBox">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="7"/>
+              <path d="m20 20-3.5-3.5"/>
+            </svg>
+            <input id="forumSearch" type="search" placeholder="搜索标题、正文或作者…" autocomplete="off" aria-label="搜索帖子">
+            <button class="search-clear" id="forumSearchClear" type="button" aria-label="清空搜索">×</button>
+          </label>
+          <label class="sort-box" for="forumSort">
+            <span>排序</span>
+            <select id="forumSort" aria-label="帖子排序方式">
+              <option value="active">最近活跃</option>
+              <option value="new">最新发布</option>
+              <option value="comments">最多回复</option>
+              <option value="likes">最多点赞</option>
+            </select>
+          </label>
+        </div>
+      </div>
+
+      <div class="forum-result-bar" aria-live="polite">
+        <span id="forumCount">正在读取论坛数据…</span>
+        <span class="forum-result-sync" id="forumSync"></span>
+      </div>
+
+      <div id="forumList" class="forum-list" aria-live="polite">
+        <div class="forum-skeleton" aria-hidden="true">
+          <div class="forum-skeleton-card">
+            <div class="forum-skeleton-line is-short"></div>
+            <div class="forum-skeleton-line is-title"></div>
+            <div class="forum-skeleton-line"></div>
+            <div class="forum-skeleton-line is-mid"></div>
+          </div>
+          <div class="forum-skeleton-card">
+            <div class="forum-skeleton-line is-short"></div>
+            <div class="forum-skeleton-line is-title"></div>
+            <div class="forum-skeleton-line"></div>
+            <div class="forum-skeleton-line is-mid"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <p>© <span data-year>2026</span> Liue · 公开仓库索引</p>
+      <div class="footer-links">
+        <a href="index.html">首页</a>
+        <a href="repositories.html">全部仓库</a>
+        <a href="books.html">书架</a>
+        <a href="minigames.html">小游戏</a>
+        <a href="antools.html">AnTools Harness</a>
+        <a href="forum.html">论坛</a>
+        <a href="webboard.html">留言板</a>
+        <a href="https://github.com/LiueCreater" target="_blank" rel="noopener">GitHub ↗</a>
+        <a href="#top">返回顶部 ↑</a>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

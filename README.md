@@ -1,6 +1,6 @@
 # LiueCreater.github.io
 
-按分类展示公开仓库与项目简介，收录在线小游戏与桌游工具、AnTools Harness 发行版与插件中心，并从 PersonalFiction 仓库的 BooksList 月度 JSON 同步小说书架的纯静态站点。无框架、无构建步骤，直接部署在 GitHub Pages。
+按分类展示公开仓库与项目简介，收录在线小游戏与桌游工具、AnTools Harness 发行版与插件中心、giscus 论坛与留言板，并从 PersonalFiction 仓库的 BooksList 月度 JSON 同步小说书架的纯静态站点。无框架、无构建步骤，直接部署在 GitHub Pages。
 
 ## 目录结构
 
@@ -12,6 +12,8 @@
 ├── books.html              # 小说书架：读取本站 bookslist/，按月分组、搜索筛选
 ├── minigames.html          # 小游戏与工具：搜索 / 分组筛选
 ├── antools.html            # AnTools Harness：最新三个发行版 + AnTools-Plugins 插件搜索与详情
+├── forum.html              # 论坛：Forum 分类帖子列表、搜索与排序，发帖直达 GitHub
+├── forum-thread.html       # 论坛帖子详情：?number=讨论编号，Markdown 正文 + giscus 点赞与回复
 ├── webboard.html           # 留言板：giscus 完整留言列表与 GitHub 登录留言
 ├── 404.html                # 404 页面
 ├── .nojekyll               # 跳过 Jekyll 处理，原样发布静态文件
@@ -19,10 +21,12 @@
 │   ├── workflows/
 │   │   ├── sync-bookslist.yml  # 定时 / 手动从 PersonalFiction 同步 bookslist/
 │   │   ├── sync-webboard.yml   # 同步 giscus 配置与最近留言到 assets/data/
+│   │   ├── sync-forum.yml      # 定时同步 Discussions 的 Forum 分类到 assets/data/forum*
 │   │   ├── sync-plugins.yml    # 同步 AnTools-Plugins 插件索引与 AnTools-Harness 最新发行版到 plugins/
 │   │   └── sync-readmes.yml    # 定时 / 手动同步各仓库 README 到 assets/data/readmes.json
 │   └── scripts/
 │       ├── sync_webboard.py    # 调用 giscus API 生成 webboard.json / giscus.json
+│       ├── sync_forum.py       # 用 GitHub GraphQL 同步 Forum 帖子与正文 JSON
 │       ├── sync_plugins.py     # 拉取插件 index.json / plugin.json 与发行版数据写入 plugins/
 │       └── sync_meta.py        # 根据 plugins/ 与 bookslist/ 自动生成 site-auto.js
 ├── bookslist/              # 由 workflow 从 PersonalFiction/BooksList 同步的月度索引
@@ -66,7 +70,9 @@
 │   │   ├── books.js        # 读取本站 bookslist/ 月度 JSON，渲染书架、图书详情弹窗与文件 / 下载链接
 │   │   ├── antools.js      # 读取本站 plugins/，渲染发行版、插件搜索、详情与版本下载
 │   │   ├── comments.js     # 加载 giscus 评论（WebBoard 与各内容页）
-│   │   └── webboard.js     # 首页 WebBoard 最近留言预览
+│   │   ├── webboard.js     # 首页 WebBoard 最近留言预览
+│   │   ├── forum.js        # 读取 forum-index.json，渲染论坛列表、搜索、排序与统计
+│   │   └── forum-thread.js # 读取单帖 JSON，渲染 Markdown 并挂载 giscus 点赞与回复
 │   └── img/
 │       └── favicon.svg
 └── README.md
@@ -251,6 +257,16 @@ books: {
 ```
 
 并引入 `assets/css/comments.css` 与 `assets/js/comments.js`。
+
+## 论坛（giscus + Forum 分类）
+
+论坛基于同一个 `LiueCreater/Discussions` 仓库的独立 `Forum` 分类，与留言板、内容页评论完全分开：
+
+- `forum.html` 读取本站 `assets/data/forum-index.json`，提供帖子列表、搜索、排序与统计。点击「发帖」会直接打开 `https://github.com/LiueCreater/Discussions/discussions/new?category=forum`（已预选 Forum 分类），网站不提供发帖编辑器。
+- `forum-thread.html?number=<讨论编号>` 读取 `assets/data/forum/<编号>.json`，用本地 `marked` + `DOMPurify` 渲染正文；帖子下方通过 giscus 的 `data-mapping="number"` 按讨论编号挂载，展示该帖的 Reactions 点赞与评论 / 嵌套回复；主题切换会同步到 giscus。
+- `.github/workflows/sync-forum.yml` 每 10 分钟（也支持手动 `workflow_dispatch`、`repository_dispatch` 的 `forum-updated`，以及脚本 / 工作流更新时）运行 `.github/scripts/sync_forum.py`，使用工作流自带的 `GITHUB_TOKEN` 通过 GitHub GraphQL 读取 Forum 分类，生成 `assets/data/forum-index.json` 与 `assets/data/forum/<编号>.json` 并自动提交；删除或移出 Forum 分类的帖子会从本站数据中清理。
+- 帖子正文、标题、作者、发布时间、更新时间、回复数与 Reactions 均由同步脚本写入静态 JSON，页面不直接访问 GitHub API；若某次同步失败，会保留上一版数据，避免论坛列表被清空。
+- 新站点如需复用论坛，可在新仓库 Discussions 中建立独立分类，并在 `data.js` 的 `forum` 配置与同步脚本中替换分类 ID 和来源。
 
 ## 扩展页面
 

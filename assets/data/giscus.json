@@ -13,6 +13,11 @@
       "emoji": ""
     },
     {
+      "id": "DIC_kwDOWYOsW84DOOKv",
+      "name": "Forum",
+      "emoji": ""
+    },
+    {
       "id": "DIC_kwDOWYOsW84DNxn4",
       "name": "General",
       "emoji": ""
@@ -45,5 +50,5 @@
   ],
   "status": "ready",
   "error": null,
-  "syncedAt": "2026-12-23T22:08:51Z"
+  "syncedAt": "2026-12-23T23:23:42Z"
 }

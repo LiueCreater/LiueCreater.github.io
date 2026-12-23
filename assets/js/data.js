@@ -36,6 +36,17 @@ window.SITE_DATA = {
     pluginBranch: "main",
   },
 
+  /* 论坛：帖子列表与详情读取本站同步的 JSON，点赞与回复由 giscus 加载 LiueCreater/Discussions 的 Forum 分类 */
+  forum: {
+    indexUrl: "assets/data/forum-index.json",
+    threadBase: "assets/data/forum/",
+    giscusConfigUrl: "assets/data/giscus.json",
+    category: "Forum",
+    newThreadUrl: "https://github.com/LiueCreater/Discussions/discussions/new?category=forum",
+    discussionsUrl: "https://github.com/LiueCreater/Discussions/discussions",
+    repoUrl: "https://github.com/LiueCreater/Discussions",
+  },
+
   /* 分类顺序即页面展示顺序 */
   categories: [
     {
