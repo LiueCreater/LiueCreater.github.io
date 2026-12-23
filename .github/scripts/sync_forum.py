@@ -203,12 +203,15 @@ def strip_markdown(value: str) -> str:
     text = re.sub(r"!\[([^\]]*)\]\([^)]*\)", r"\1", text)
     text = re.sub(r"\[([^\]]+)\]\([^)]*\)", r"\1", text)
     text = re.sub(r"<[^>]+>", " ", text)
+    text = re.sub(r"(?m)^\s*\|?[\s:|-]+\|[\s:|-]*\|?\s*$", " ", text)
+    text = text.replace("|", " ")
     text = re.sub(r"(?m)^\s{0,3}(?:#{1,6}|>+|[-*+]|\d+[.)])\s+", "", text)
     text = re.sub(r"(?m)^\s*[-*_]{3,}\s*$", " ", text)
     text = re.sub(r"[*_~]{1,3}", "", text)
     text = html.unescape(text)
     text = re.sub(r"[ \t\r\f\v]+", " ", text)
-    text = re.sub(r"\n+", " ", text).strip()
+    text = re.sub(r"\n+", " ", text)
+    text = re.sub(r" {2,}", " ", text).strip()
     if len(text) > EXCERPT_LENGTH:
         text = text[: EXCERPT_LENGTH - 1].rstrip() + "…"
     return text
