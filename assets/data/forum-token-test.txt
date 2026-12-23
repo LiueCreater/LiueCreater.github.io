@@ -1,0 +1,26 @@
+REST_STATUS=200
+REST_BODY=[
+  {
+    "repository_url": "https://api.github.com/repos/LiueCreater/Discussions",
+    "category": {
+      "id": 53942781,
+      "node_id": "DIC_kwDOWYOsW84DNxn9",
+      "repository_id": 1501801563,
+      "emoji": ":hash:",
+      "name": "WebBoard",
+      "description": "网站留言板：主页 WebBoard 预览与 webboard.html 的留言",
+      "created_at": "2026-12-18T11:25:33.000Z",
+      "updated_at": "2026-12-18T11:25:33.000Z",
+      "slug": "webboard",
+      "is_answerable": false
+    },
+    "answer_html_url": null,
+    "answer_chosen_at": null,
+    "answer_chosen_by": null,
+    "html_url": "https://github.com/LiueCreater/Discussions/discussions/1",
+    "id": 11597419,
+    "node_id": "D_kwDOWYOsW84AsPZr",
+    "number": 1,
+    "title": "LiueCreater.github.io/messages",
+    "user": {
+GQL={"data":{"repository":{"id":"R_kgDOWYOsWw","discussions":{"nodes":[{"number":1,"title":"LiueCreater.github.io/messages","url":"https://github.com/LiueCreater/Discussions/discussions/1","category":{"name":"WebBoard"}}]}}}}
