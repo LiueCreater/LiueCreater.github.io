@@ -1,0 +1,57 @@
+name: Sync Forum
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+  repository_dispatch:
+    types: [forum-updated]
+  push:
+    branches: [main]
+    paths:
+      - ".github/scripts/sync_forum.py"
+      - ".github/workflows/sync-forum.yml"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: site-forum-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    if: github.event_name == 'workflow_dispatch' || github.event_name == 'repository_dispatch' || github.event_name == 'schedule' || !contains(github.event.head_commit.message, '[skip forum]')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: 同步 Forum 分类讨论与帖子正文
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python3 .github/scripts/sync_forum.py
+
+      - name: 提交论坛数据
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A -- assets/data/forum-index.json assets/data/forum
+          if git diff --cached --quiet; then
+            echo "论坛数据已是最新"
+            exit 0
+          fi
+          git commit -m "chore(forum): sync discussions [skip forum]"
+          for attempt in 1 2 3; do
+            if git pull --rebase origin main && git push origin HEAD:main; then
+              exit 0
+            fi
+            echo "第 ${attempt} 次推送论坛数据失败，重试"
+            sleep 3
+          done
+          echo "论坛数据推送失败" >&2
+          exit 1

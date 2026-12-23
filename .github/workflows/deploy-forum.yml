@@ -1,0 +1,55 @@
+name: Deploy Forum Update (temp)
+
+on:
+  push:
+    paths:
+      - ".github/workflows/deploy-forum.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download packaged site
+        run: curl -fsSL "https://aka.doubaocdn.com/s/xySUUHET6R" -o /tmp/site-deploy.zip
+
+      - name: Unzip site files
+        run: unzip -oq /tmp/site-deploy.zip -d .
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Sync Forum data
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python3 .github/scripts/sync_forum.py
+
+      - name: Commit site update
+        run: |
+          set -euo pipefail
+          rm -f assets/data/forum-token-test.txt
+          rm -rf .github/scripts/__pycache__
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A -- . ':!.github/workflows'
+          git status --short
+          if git diff --cached --quiet; then
+            echo "没有可提交的站点变动"
+            exit 0
+          fi
+          git commit -m "feat(forum): 添加 giscus 论坛列表、帖子详情与同步数据"
+          for attempt in 1 2 3; do
+            if git pull --rebase origin main && git push origin HEAD:main; then
+              exit 0
+            fi
+            echo "第 ${attempt} 次推送失败，重试"
+            sleep 3
+          done
+          echo "站点更新推送失败" >&2
+          exit 1
