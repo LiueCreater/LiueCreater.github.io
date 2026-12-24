@@ -3,9 +3,22 @@
   "site": "LiueCreater.github.io",
   "term": "LiueCreater.github.io/messages",
   "status": "ready",
-  "totalCount": 0,
+  "totalCount": 1,
   "discussionUrl": "https://github.com/LiueCreater/Discussions/discussions/1",
-  "syncedAt": "2026-12-24T02:34:04Z",
-  "messages": [],
+  "syncedAt": "2026-12-24T09:16:32Z",
+  "messages": [
+    {
+      "id": "DC_kwDOWYOsW84BO522",
+      "author": {
+        "login": "LiueCreater",
+        "avatarUrl": "https://avatars.githubusercontent.com/u/317829468?u=33a409ee6221815909c980c75f5ce461f545064c&v=4",
+        "url": "https://github.com/LiueCreater"
+      },
+      "createdAt": "2026-12-24T06:08:19Z",
+      "url": "https://github.com/LiueCreater/Discussions/discussions/1#discussioncomment-20684214",
+      "bodyText": "WebBoard!",
+      "replyCount": 0
+    }
+  ],
   "error": null
 }
