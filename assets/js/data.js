@@ -53,7 +53,7 @@ window.SITE_DATA = {
       id: "dsh",
       name: "DSH 插件",
       en: "DSH Plugins",
-      description: "为 DeepSeek Harness 提供外观与适配能力的插件。",
+      description: "为 DeepSeek Harness 提供外观、适配与 UI 工坊能力的插件。",
     },
     {
       id: "android",
@@ -130,6 +130,34 @@ window.SITE_DATA = {
       stars: 0,
       forks: 0,
       repoUrl: "https://github.com/LiueCreater/dsh-lifi-adapters",
+      homepage: "",
+    },
+    {
+      id: "dsh-lifiui",
+      name: "dsh-lifiui",
+      category: "dsh",
+      featured: true,
+      summary:
+        "面向 DeepSeek Harness 开发者的 LiFi UI 插件工坊：5 套主题、80 个控件级自定义与样式接口，附带 Agent Skill、宿主工具和脚手架导出。",
+      intro: [
+        "dsh-lifiui（LiFi UI）是为 DeepSeek Harness（dsh）制作插件的一套 UI 工坊，集主题范本、控件目录、方案库、样式接口、交互规范与脚手架于一体。一个包提供客户端设置页「插件工坊」、宿主工具与 Agent Skill 三种形态。",
+        "在工坊中可以挑选主题、调整圆角、配色与控件细节并保存为启用方案；之后 DSH 里的模型生成插件，或其它声明了 data-lifi-skin 的插件，都会自动套用当前方案并在方案更新时热同步。",
+      ],
+      highlights: [
+        "5 套整套主题：现代风 / 复古风 / 简洁风 / 玻璃拟态 / 终端极客，均含浅色与深色 token。",
+        "80 个控件 / 7 组控件目录，覆盖插件默认、简单自定义、完全自定义与创意工坊四种模式。",
+        "方案库支持多套命名方案、7 套内置精选，以及 .lifiskin.json 导入导出与热同步。",
+        "提供 data-lifi-skin 样式接口、window.LifiUI 与 /dsh-lifiui/* HTTP 路由，其它插件可自动同步用户方案。",
+        "内置 Agent Skill、lifiui_kit / lifiui_scaffold 宿主工具与可安装脚手架 ZIP 导出，当前版本 v0.4.0。",
+      ],
+      tags: ["dsh-plugin", "dsh-plugins", "ui-kit", "themes", "scaffold"],
+      language: "JavaScript",
+      languageColor: "#f1e05a",
+      license: "MIT",
+      updatedAt: "2026-12-25",
+      stars: 0,
+      forks: 0,
+      repoUrl: "https://github.com/LiueCreater/dsh-lifiui",
       homepage: "",
     },
     {
