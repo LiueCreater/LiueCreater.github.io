@@ -332,7 +332,6 @@ return fetch(url, options)
         pluginState.loaded = true;
         renderPlugins();
         updatePluginStats();
-        refreshPluginsFromSource();
       })
       .catch(function () {
         pluginState.liveChecking = false;
@@ -386,6 +385,7 @@ return fetch(url, options)
         initPluginControls();
         renderPlugins();
         updatePluginStats();
+        refreshPluginsFromSource();
       })
       .catch(function (error) {
         pluginState.loading = false;
