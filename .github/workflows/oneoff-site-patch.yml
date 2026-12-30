@@ -19,170 +19,50 @@ jobs:
           ref: main
           fetch-depth: 0
 
-      - name: Apply patch
+      - name: Fix indentation and refresh hook
         run: |
           python3 - <<'PY'
           from pathlib import Path
+          import re
 
           data_p = Path('assets/js/data.js')
           s = data_p.read_text(encoding='utf-8')
-          if 'id: "Textbooks-Debugs-Li"' not in s:
-              anchor = '    {\n      id: "PersonalCourse",'
-              entry = '''    {
-                id: "Textbooks-Debugs-Li",
-                name: "Textbooks-Debugs-Li",
-                category: "android",
-                featured: true,
-                summary:
-                  "WoduChapterSpider（textbooks.debugs.li）的公开归档仓库：面向个人学习与章节抓取验证的 Android 工具，包含 Kotlin 源码、选择器配置与发布产物（当前 v0.3.1）。",
-                intro: [
-                  "Textbooks-Debugs-Li 是安卓工具 WoduChapterSpider 的公开归档仓库，包名 textbooks.debugs.li，当前版本 v0.3.1（versionCode 4，minSdk 24 / target 34）。仓库包含 android/ 工程源码、presets/ 预设、skill/novel-selector-config/ 选择器配置 Skill 与版本说明。",
-                  "应用支持单章、指定范围与全量抓取，提供目录解析、章内分页合并、正文清洗、UTF-8 / GBK / GB2312 编码探测，以及严格串行的批量抓取（默认间隔 1500ms、下限 800ms）、暂停恢复、断网暂停与失败重试。",
-                ],
-                highlights: [
-                  "最新版本 v0.3.1：Kotlin Android 工程，提供 APK、源码 ZIP 与选择器配置 Skill 附件。",
-                  "8 字段选择器配置支持编辑、测试与导入导出，支持目录搜索与横竖屏双栏布局。",
-                  "Room 续抓记录、多章合并 TXT（UTF-8 BOM）导出与分享，支持暂停恢复与断网暂停。",
-                  "仅用于个人学习与技术验证；仓库内附首屏合规声明与 robots.txt 提示。",
-                ],
-                tags: ["android", "kotlin", "spider", "novel"],
-                language: "Kotlin",
-                languageColor: "#A97BFF",
-                license: "未标注",
-                updatedAt: "2026-12-30",
-                stars: 0,
-                forks: 0,
-                repoUrl: "https://github.com/LiueCreater/Textbooks-Debugs-Li",
-                homepage: "",
-              },
-          '''
-              entry = '\n'.join(line[2:] if line.startswith('  ') else line for line in entry.split('\n'))
-              assert anchor in s
-              s = s.replace(anchor, entry + anchor, 1)
+          start = s.find('  {\n    id: "Textbooks-Debugs-Li"')
+          end_marker = '\n  },\n    {\n      id: "PersonalCourse"'
+          end = s.find(end_marker, start)
+          if start != -1 and end != -1:
+              block = s[start:end + len('\n  },')]
+              fixed = '\n'.join(('  ' + line if line else line) for line in block.split('\n'))
+              s = s[:start] + fixed + s[end + len('\n  },'):]
               data_p.write_text(s, encoding='utf-8')
-          
+              print('data.js indentation fixed')
+          else:
+              print('data.js block already normalized or not found')
+
           p = Path('assets/js/antools.js')
           s = p.read_text(encoding='utf-8')
-          old_fetch = '''  function safeFetchJson(url) {
-              return fetch(url, { cache: 'no-store' }).then(function (res) {
-                if (!res.ok) throw new Error('HTTP ' + res.status);
-                return res.json();
-              });
-            }
-          '''.replace('  function', '  function', 1)
-          # Build exact old block with 2-space indentation
-          old_fetch = "  function safeFetchJson(url) {\n    return fetch(url, { cache: 'no-store' }).then(function (res) {\n      if (!res.ok) throw new Error('HTTP ' + res.status);\n      return res.json();\n    });\n  }\n"
-          new_fetch = """  function safeFetchJson(url, timeoutMs) {
-              var options = { cache: 'no-store' };
-              var timer = null;
-              var controller = null;
-              if (timeoutMs && typeof AbortController !== 'undefined') {
-                controller = new AbortController();
-                options.signal = controller.signal;
-                timer = setTimeout(function () { controller.abort(); }, timeoutMs);
-              }
-              return fetch(url, options)
-                .then(function (res) {
-                  if (!res.ok) throw new Error('HTTP ' + res.status);
-                  return res.json();
-                })
-                .finally(function () {
-                  if (timer) clearTimeout(timer);
-                });
-            }
-          """
-          new_fetch = '\n'.join(line[4:] if line.startswith('    ') else line for line in new_fetch.split('\n'))
-          if 'function pluginSignature' not in s:
-              assert old_fetch in s, 'old_fetch not found'
-              s = s.replace(old_fetch, new_fetch, 1)
-          
-              old_status = "  function loadPlugins() {\n    if (pluginState.loading) return;\n    pluginState.loading = true;\n    var status = document.getElementById('pluginStatus');\n    var grid = document.getElementById('pluginGrid');\n    if (status) {\n      status.hidden = false;\n      status.className = 'antools-state';\n      status.innerHTML = '<strong>正在读取插件索引…</strong><span>数据来自本站 plugins/ 目录（由 AnTools-Plugins 自动同步）。</span>';\n    }\n    if (grid) grid.hidden = true;\n\n    safeFetchJson(pluginsIndex)"
-              new_status = """  function pluginSignature(list) {
-                  return JSON.stringify((list || []).map(function (plugin) {
-                    return {
-                      package: plugin.package || '',
-                      version: plugin.version || '',
-                      updatetime: plugin.updatetime || '',
-                      zip: plugin.zip || '',
-                      size: plugin.size || 0,
-                      versions: (plugin.versions || []).map(function (ver) {
-                        return [ver.version || '', ver.zip || '', ver.size || 0, ver.updatetime || ''];
-                      }),
-                    };
-                  }).sort(function (a, b) {
-                    return String(a.package).localeCompare(String(b.package));
-                  }));
-                }
-
-                function loadRemotePlugins() {
-                  var stamp = '?t=' + Date.now();
-                  return safeFetchJson(pluginRawBase + 'index.json' + stamp, 6000).then(function (index) {
-                    if (!Array.isArray(index) || !index.length) throw new Error('插件仓库索引为空');
-                    return Promise.all(index.map(function (entry) {
-                      var pkg = entry && entry.package;
-                      if (!pkg) return Promise.resolve(null);
-                      return safeFetchJson(pluginRawBase + encodeURIComponent(pkg) + '/plugin.json' + stamp, 6000)
-                        .then(function (detail) { return normalizePlugin(detail, entry); })
-                        .catch(function () { return normalizePlugin(null, entry); });
-                    }));
-                  }).then(function (list) {
-                    return list.filter(Boolean);
-                  });
-                }
-
-                function refreshPluginsFromSource() {
-                  if (pluginState.liveChecking) return;
-                  pluginState.liveChecking = true;
-                  loadRemotePlugins()
-                    .then(function (live) {
-                      pluginState.liveChecking = false;
-                      if (!live.length || pluginSignature(live) === pluginSignature(pluginState.all)) return;
-                      pluginState.all = live;
-                      pluginState.loaded = true;
-                      renderPlugins();
-                      updatePluginStats();
-                    })
-                    .catch(function () {
-                      pluginState.liveChecking = false;
-                    });
-                }
-
-                function loadPlugins() {
-                  if (pluginState.loading) return;
-                  pluginState.loading = true;
-                  var status = document.getElementById('pluginStatus');
-                  var grid = document.getElementById('pluginGrid');
-                  if (status) {
-                    status.hidden = false;
-                    status.className = 'antools-state';
-                    status.innerHTML = '<strong>正在读取插件索引…</strong><span>数据来自本站 plugins/ 目录，并会向 AnTools-Plugins 仓库校验最新版本。</span>';
-                  }
-                  if (grid) grid.hidden = true;
-
-                  safeFetchJson(pluginsIndex)"""
-              new_status = '\n'.join(line[4:] if line.startswith('    ') else line for line in new_status.split('\n'))
-              assert old_status in s, 'old_status not found'
-              s = s.replace(old_status, new_status, 1)
-          
-              old_empty = "          updatePluginStats();\n          return null;"
-              new_empty = "          updatePluginStats();\n          refreshPluginsFromSource();\n          return null;"
-              assert old_empty in s, 'old_empty not found'
-              s = s.replace(old_empty, new_empty, 1)
-          
-              old_loaded = "        renderPlugins();\n        updatePluginStats();\n      })\n"
-              new_loaded = "        renderPlugins();\n        updatePluginStats();\n        refreshPluginsFromSource();\n      })\n"
-              assert old_loaded in s, 'old_loaded not found'
-              s = s.replace(old_loaded, new_loaded, 1)
-          
-              p.write_text(s, encoding='utf-8')
-          print('patch applied')
+          bad = "        updatePluginStats();\n        refreshPluginsFromSource();\n      })\n"
+          good = "        updatePluginStats();\n      })\n"
+          if bad in s:
+              s = s.replace(bad, good, 1)
+              print('removed recursive refresh')
+          old = """        initPluginControls();
+                renderPlugins();
+                updatePluginStats();
+              })
+              .catch(function (error) {"""
+          old = "        initPluginControls();\n        renderPlugins();\n        updatePluginStats();\n      })\n      .catch(function (error) {"
+          new = "        initPluginControls();\n        renderPlugins();\n        updatePluginStats();\n        refreshPluginsFromSource();\n      })\n      .catch(function (error) {"
+          if old in s and new not in s:
+              s = s.replace(old, new, 1)
+              print('added refresh to loaded branch')
+          p.write_text(s, encoding='utf-8')
           PY
           node --check assets/js/data.js
           node --check assets/js/antools.js
-          grep -q 'refreshPluginsFromSource' assets/js/antools.js
-          grep -q 'Textbooks-Debugs-Li' assets/js/data.js
+          grep -n 'refreshPluginsFromSource' assets/js/antools.js
 
-      - name: Commit changes
+      - name: Commit fixes
         run: |
           set -euo pipefail
           if [ -z "$(git status --porcelain -- assets/js/data.js assets/js/antools.js)" ]; then
@@ -192,5 +72,5 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add assets/js/data.js assets/js/antools.js
-          git commit -m "feat: 收录 Textbooks-Debugs-Li 并实时校验插件更新"
+          git commit -m "fix: 规范仓库条目缩进并补全插件实时校验调用"
           git push origin HEAD:main
