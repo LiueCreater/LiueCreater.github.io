@@ -215,6 +215,33 @@ window.SITE_DATA = {
       repoUrl: "https://github.com/LiueCreater/AnTools-Plugins",
       homepage: "https://liuecreater.github.io/antools.html",
     },
+  {
+    id: "Textbooks-Debugs-Li",
+    name: "Textbooks-Debugs-Li",
+    category: "android",
+    featured: true,
+    summary:
+      "WoduChapterSpider（textbooks.debugs.li）的公开归档仓库：面向个人学习与章节抓取验证的 Android 工具，包含 Kotlin 源码、选择器配置与发布产物（当前 v0.3.1）。",
+    intro: [
+      "Textbooks-Debugs-Li 是安卓工具 WoduChapterSpider 的公开归档仓库，包名 textbooks.debugs.li，当前版本 v0.3.1（versionCode 4，minSdk 24 / target 34）。仓库包含 android/ 工程源码、presets/ 预设、skill/novel-selector-config/ 选择器配置 Skill 与版本说明。",
+      "应用支持单章、指定范围与全量抓取，提供目录解析、章内分页合并、正文清洗、UTF-8 / GBK / GB2312 编码探测，以及严格串行的批量抓取（默认间隔 1500ms、下限 800ms）、暂停恢复、断网暂停与失败重试。",
+    ],
+    highlights: [
+      "最新版本 v0.3.1：Kotlin Android 工程，提供 APK、源码 ZIP 与选择器配置 Skill 附件。",
+      "8 字段选择器配置支持编辑、测试与导入导出，支持目录搜索与横竖屏双栏布局。",
+      "Room 续抓记录、多章合并 TXT（UTF-8 BOM）导出与分享，支持暂停恢复与断网暂停。",
+      "仅用于个人学习与技术验证；仓库内附首屏合规声明与 robots.txt 提示。",
+    ],
+    tags: ["android", "kotlin", "spider", "novel"],
+    language: "Kotlin",
+    languageColor: "#A97BFF",
+    license: "未标注",
+    updatedAt: "2026-12-30",
+    stars: 0,
+    forks: 0,
+    repoUrl: "https://github.com/LiueCreater/Textbooks-Debugs-Li",
+    homepage: "",
+  },
     {
       id: "PersonalCourse",
       name: "PersonalCourse",

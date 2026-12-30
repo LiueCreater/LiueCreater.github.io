@@ -73,11 +73,23 @@
     ['#4d7c0f', '#15803d'],
   ];
 
-  function safeFetchJson(url) {
-    return fetch(url, { cache: 'no-store' }).then(function (res) {
-      if (!res.ok) throw new Error('HTTP ' + res.status);
-      return res.json();
-    });
+  function safeFetchJson(url, timeoutMs) {
+var options = { cache: 'no-store' };
+var timer = null;
+var controller = null;
+if (timeoutMs && typeof AbortController !== 'undefined') {
+  controller = new AbortController();
+  options.signal = controller.signal;
+  timer = setTimeout(function () { controller.abort(); }, timeoutMs);
+}
+return fetch(url, options)
+  .then(function (res) {
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    return res.json();
+  })
+  .finally(function () {
+    if (timer) clearTimeout(timer);
+  });
   }
 
   function formatBytes(value) {
@@ -276,6 +288,57 @@
     return plugin;
   }
 
+  function pluginSignature(list) {
+    return JSON.stringify((list || []).map(function (plugin) {
+      return {
+        package: plugin.package || '',
+        version: plugin.version || '',
+        updatetime: plugin.updatetime || '',
+        zip: plugin.zip || '',
+        size: plugin.size || 0,
+        versions: (plugin.versions || []).map(function (ver) {
+          return [ver.version || '', ver.zip || '', ver.size || 0, ver.updatetime || ''];
+        }),
+      };
+    }).sort(function (a, b) {
+      return String(a.package).localeCompare(String(b.package));
+    }));
+  }
+
+  function loadRemotePlugins() {
+    var stamp = '?t=' + Date.now();
+    return safeFetchJson(pluginRawBase + 'index.json' + stamp, 6000).then(function (index) {
+      if (!Array.isArray(index) || !index.length) throw new Error('插件仓库索引为空');
+      return Promise.all(index.map(function (entry) {
+        var pkg = entry && entry.package;
+        if (!pkg) return Promise.resolve(null);
+        return safeFetchJson(pluginRawBase + encodeURIComponent(pkg) + '/plugin.json' + stamp, 6000)
+          .then(function (detail) { return normalizePlugin(detail, entry); })
+          .catch(function () { return normalizePlugin(null, entry); });
+      }));
+    }).then(function (list) {
+      return list.filter(Boolean);
+    });
+  }
+
+  function refreshPluginsFromSource() {
+    if (pluginState.liveChecking) return;
+    pluginState.liveChecking = true;
+    loadRemotePlugins()
+      .then(function (live) {
+        pluginState.liveChecking = false;
+        if (!live.length || pluginSignature(live) === pluginSignature(pluginState.all)) return;
+        pluginState.all = live;
+        pluginState.loaded = true;
+        renderPlugins();
+        updatePluginStats();
+        refreshPluginsFromSource();
+      })
+      .catch(function () {
+        pluginState.liveChecking = false;
+      });
+  }
+
   function loadPlugins() {
     if (pluginState.loading) return;
     pluginState.loading = true;
@@ -284,7 +347,7 @@
     if (status) {
       status.hidden = false;
       status.className = 'antools-state';
-      status.innerHTML = '<strong>正在读取插件索引…</strong><span>数据来自本站 plugins/ 目录（由 AnTools-Plugins 自动同步）。</span>';
+      status.innerHTML = '<strong>正在读取插件索引…</strong><span>数据来自本站 plugins/ 目录，并会向 AnTools-Plugins 仓库校验最新版本。</span>';
     }
     if (grid) grid.hidden = true;
 
@@ -304,6 +367,7 @@
               '<div class="antools-state-actions"><a class="btn btn-ghost btn-sm" href="' + esc(pluginRepo) + '" target="_blank" rel="noopener">前往插件仓库' + icons.external + '</a></div>';
           }
           updatePluginStats();
+          refreshPluginsFromSource();
           return null;
         }
         return Promise.all(index.map(function (entry) {
