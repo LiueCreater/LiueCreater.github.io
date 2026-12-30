@@ -3,10 +3,10 @@ window.SITE_AUTO = {
   "schema": 1,
   "plugins": {
     "count": 4,
-    "versions": 17,
+    "versions": 18,
     "names": "日历笔记、APK 对比、哔哩下载器、APK 改包",
     "updatedAt": "2026-12-30",
-    "latestLabel": "日历笔记 v1.6.0"
+    "latestLabel": "日历笔记 v1.9.0"
   },
   "releases": {
     "count": 3,
